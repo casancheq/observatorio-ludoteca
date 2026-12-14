@@ -1,0 +1,2806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observatorio Higrotérmico · Ludoteca María Gracia Pont</title>
+
+  <!-- Metadatos de aplicación web instalable (PC, Android e iOS) -->
+  <meta name="description" content="Visualizador científico higrotérmico de la Ludoteca María Gracia Pont (6 sensores SwitchBot IP65)." />
+  <meta name="application-name" content="Observatorio Ludoteca" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ludoteca IEQ" />
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Crect x='14' y='34' width='8' height='16' rx='2' fill='%2300B0F0'/%3E%3Crect x='28' y='24' width='8' height='26' rx='2' fill='%23FFFFFF'/%3E%3Crect x='42' y='14' width='8' height='36' rx='2' fill='%23E52521'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Crect x='14' y='34' width='8' height='16' rx='2' fill='%2300B0F0'/%3E%3Crect x='28' y='24' width='8' height='26' rx='2' fill='%23FFFFFF'/%3E%3Crect x='42' y='14' width='8' height='36' rx='2' fill='%23E52521'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Montserrat (pesos 300, 400, 500, 600, 700) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Montserrat', 'system-ui', 'sans-serif'],
+            display: ['Montserrat', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ink: '#0F172A',
+            muted: '#475569',
+            surface: '#F8FAFC',
+            line: '#E2E8F0',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- SheetJS (lectura local de .xlsx y .csv) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Apache ECharts (gráficas científicas sincronizadas y exportación SVG/PNG) -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+  <style>
+    * {
+      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .drop-active {
+      border-color: #00B0F0 !important;
+      background-color: #F0F9FF !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-100 selection:text-sky-900">
+
+  <!-- ===================================================================== -->
+  <!-- BARRA SUPERIOR EDITORIAL                                              -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">
+            Observatorio Higrotérmico · Ludoteca María Gracia Pont
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">
+            Monitoreo bioclimático IEQ · 6 Sensores SwitchBot IP65 · Tipografía y paleta de tesis
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnInstallApp" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition" title="Instalar como aplicación en PC o celular">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
+          </svg>
+          <span class="hidden sm:inline">Instalar app</span>
+        </button>
+        <button id="btnOpenSensorModal" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          Sensores y colores
+        </button>
+        <label for="topFileInput" id="btnTopUpload" class="hidden cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          Cambiar archivo
+        </label>
+        <input id="topFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA INICIAL DE CARGA (DRAG & DROP + MODO DEMO)                   -->
+  <!-- ===================================================================== -->
+  <main id="uploadScreen" class="flex-1 flex items-center justify-center p-4 sm:p-8">
+    <div class="max-w-2xl w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10">
+      <div class="text-center mb-6">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 mb-3">
+          Tesis Doctoral · Arquitectura Bioclimática (Barcelona)
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          Carga tu archivo de sensores higrotérmicos
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-2 max-w-lg mx-auto leading-relaxed">
+          Sube el Excel consolidado (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">.xlsx</code>) o archivo <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">.csv</code>. Procesamiento 100 % local en tu navegador; tus datos inéditos nunca salen de tu equipo.
+        </p>
+      </div>
+
+      <!-- Zona Drag & Drop -->
+      <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 sm:p-10 text-center transition cursor-pointer hover:border-sky-500 hover:bg-sky-50/40">
+        <input id="mainFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+        </div>
+        <p class="text-sm font-semibold text-slate-800">
+          Arrastra aquí tu archivo <span class="text-sky-600">2026.11.30_Data Ludoteca-app.xlsx</span>
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          o haz clic para seleccionarlo desde tu ordenador (.xlsx, .xls, .csv)
+        </p>
+      </div>
+
+      <!-- Indicador de carga -->
+      <div id="loadingIndicator" class="hidden mt-4 flex items-center justify-center gap-2 text-xs font-medium text-sky-700 bg-sky-50 border border-sky-200 rounded-lg py-2.5 px-4">
+        <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+        <span id="loadingText">Procesando libro de Excel y validando registros...</span>
+      </div>
+
+      <!-- Reglas verificadas -->
+      <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-slate-600">
+        <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+          <p class="font-semibold text-slate-800 mb-0.5">Hojas ocultas</p>
+          Detecta la hoja visible (<code class="text-[10px]">LUDO DATA</code>) e ignora hojas ocultas.
+        </div>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+          <p class="font-semibold text-slate-800 mb-0.5">Fechas y DST</p>
+          Parseo europeo <code class="text-[10px]">DD/MM/YYYY HH:MM</code> y eje X anclado a <code class="text-[10px]">00:00</code>.
+        </div>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+          <p class="font-semibold text-slate-800 mb-0.5">Estética de tesis</p>
+          Tipografía Montserrat, Temp continua, HR punteada y campañas TG.
+        </div>
+      </div>
+
+      <!-- Botón Modo Demo -->
+      <div class="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <span class="text-xs text-slate-500">¿Quieres ver el formato de gráficas antes de subir tu Excel?</span>
+        <button id="btnLoadDemo" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          Cargar datos de demostración
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- PANEL PRINCIPAL DE ANÁLISIS                                           -->
+  <!-- ===================================================================== -->
+  <main id="dashboardScreen" class="hidden flex-1 max-w-[1480px] w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+
+    <!-- 1. PANEL DE DIAGNÓSTICO DE CALIDAD DE DATOS -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 border-b border-slate-200/80">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="diagFileName">—</span>
+          </span>
+          <span class="text-slate-300">|</span>
+          <span class="text-slate-600">Hoja: <strong id="diagSheetName" class="text-slate-800">—</strong></span>
+          <select id="sheetSelector" class="hidden text-xs border border-slate-300 rounded-md px-2 py-0.5 bg-white text-slate-700 font-medium"></select>
+          <span id="diagHiddenBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200/70 text-slate-700"></span>
+          <span class="text-slate-300 hidden sm:inline">|</span>
+          <span id="diagRange" class="text-slate-600 tabular-nums">—</span>
+          <span id="diagCounts" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-800 border border-sky-200/70 tabular-nums">—</span>
+          <span id="diagDstBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200/70"></span>
+        </div>
+        <button id="btnToggleDiag" type="button" class="text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1">
+          <span>Cobertura</span>
+          <svg id="diagChevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+          </svg>
+        </button>
+      </div>
+      <div id="diagDetails" class="hidden px-4 py-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-white">
+        <!-- Generado dinámicamente -->
+      </div>
+    </section>
+
+    <!-- 2. PANEL DE CONTROLES INTERACTIVOS -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+
+      <!-- Fila A: Sensores y Grupos Espaciales -->
+      <div class="space-y-2 pb-3 border-b border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Zonas:</span>
+            <button data-group="all" class="group-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Todos</button>
+            <button data-group="none" class="group-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Ninguno</button>
+            <button data-group="indoor" class="group-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Interiores (S1–S5)</button>
+            <button data-group="pb" class="group-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Planta baja (S2–S3)</button>
+            <button data-group="p1" class="group-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Planta primera (S4–S5)</button>
+            <button data-group="stairs" class="group-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Escaleras (S1)</button>
+            <button data-group="outdoor" class="group-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Patio exterior (S6)</button>
+          </div>
+          <span class="text-[11px] text-slate-400">
+            <span class="inline-block w-4 border-t-2 border-slate-700 align-middle mr-1"></span>Temp (°C)
+            <span class="mx-1.5">·</span>
+            <span class="inline-block w-4 border-t-2 border-dotted border-slate-700 align-middle mr-1"></span>HR (%)
+          </span>
+        </div>
+        <div id="sensorChipsContainer" class="flex flex-wrap items-center gap-2">
+          <!-- Chips S1-S6 con indicador visual dual Temp (sólida) + HR (punteada) -->
+        </div>
+      </div>
+
+      <!-- Fila B: Periodo Temporal y Meses -->
+      <div class="space-y-2 pb-3 border-b border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Periodo:</span>
+            <input id="inputDateStart" type="date" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 tabular-nums focus:outline-none focus:border-sky-500" />
+            <span class="text-xs text-slate-400">a</span>
+            <input id="inputDateEnd" type="date" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 tabular-nums focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-preset="all" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Todo</button>
+            <button data-preset="7d" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Últimos 7 días</button>
+            <button data-preset="30d" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Últimos 30 días</button>
+            <button data-preset="winter" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Invierno</button>
+            <button data-preset="spring" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Primavera</button>
+            <button data-preset="summer" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Verano</button>
+            <button data-preset="autumn" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Otoño</button>
+          </div>
+        </div>
+
+        <div id="monthChipsContainer" class="flex flex-wrap items-center gap-1.5">
+          <!-- Generado dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Fila C: Modo de Visualización y Granularidad -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <!-- Modos -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Vista:</span>
+          <div class="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button data-mode="combined" class="mode-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Combinado (Temp + HR)</button>
+            <button data-mode="sync" class="mode-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Sincronizado (2 paneles)</button>
+            <button data-mode="temp" class="mode-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Solo Temp (°C)</button>
+            <button data-mode="hr" class="mode-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Solo HR (%)</button>
+            <button data-mode="diurnal" class="mode-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Día tipo (00–23h)</button>
+            <button data-mode="delta" class="mode-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Diferencial (ΔT)</button>
+          </div>
+
+          <div id="wrapDeltaRef" class="hidden inline-flex items-center gap-1.5 text-xs">
+            <span class="text-slate-500">Ref:</span>
+            <select id="selectDeltaRef" class="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white text-slate-700 font-medium"></select>
+          </div>
+        </div>
+
+        <!-- Granularidad -->
+        <div id="wrapGranularity" class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Resolución:</span>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button data-gran="auto" class="gran-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Auto</button>
+            <button data-gran="15m" class="gran-btn px-2.5 py-1 rounded-md text-xs font-medium transition">15 min</button>
+            <button data-gran="1h" class="gran-btn px-2.5 py-1 rounded-md text-xs font-medium transition">1 h</button>
+            <button data-gran="1d" class="gran-btn px-2.5 py-1 rounded-md text-xs font-medium transition">Diario</button>
+          </div>
+
+          <label id="wrapDailyBand" class="hidden inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer ml-1">
+            <input id="chkDailyBand" type="checkbox" checked class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+            <span>Banda mín.–máx.</span>
+          </label>
+
+          <!-- Selector rápido de Paso eje X -->
+          <div id="wrapXAxisStep" class="inline-flex items-center gap-1.5 ml-1 pl-2 border-l border-slate-200">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso eje X:</span>
+            <select id="selectXAxisStep" class="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white text-slate-700 font-medium focus:outline-none focus:border-sky-500">
+              <option value="auto" selected>Auto (00:00)</option>
+              <option value="24h">Cada 24 h (00:00)</option>
+              <option value="12h">Cada 12 h</option>
+              <option value="6h">Cada 6 h</option>
+              <option value="3h">Cada 3 h</option>
+              <option value="1h">Cada 1 h</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila D: Anotaciones Editoriales de Tesis, Bandas y Exportación -->
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <!-- Rotación eje X -->
+          <label class="inline-flex items-center gap-1.5 text-slate-700 cursor-pointer">
+            <input id="chkRotateX" type="checkbox" checked class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+            <span>Fechas eje X verticales (90°)</span>
+          </label>
+
+          <!-- Sombrear fines de semana -->
+          <label class="inline-flex items-center gap-1.5 text-slate-700 cursor-pointer">
+            <input id="chkWeekends" type="checkbox" checked class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+            <span>Sombrear fines de semana (Sáb–Dom)</span>
+          </label>
+
+          <!-- Interpolar huecos cortos -->
+          <label class="inline-flex items-center gap-1.5 text-slate-700 cursor-pointer">
+            <input id="chkShortGaps" type="checkbox" class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+            <span>Interpolar huecos &lt; 2 h</span>
+          </label>
+
+          <!-- Bandas de confort -->
+          <div class="flex flex-wrap items-center gap-2 pl-2 border-l border-slate-200">
+            <label class="inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer">
+              <input id="chkComfortBands" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Confort:</span>
+            </label>
+            <span class="text-slate-500">T</span>
+            <input id="inputTempMin" type="number" step="0.5" value="20" class="w-12 border border-slate-300 rounded px-1 py-0.5 text-center tabular-nums" />
+            <span class="text-slate-400">–</span>
+            <input id="inputTempMax" type="number" step="0.5" value="26" class="w-12 border border-slate-300 rounded px-1 py-0.5 text-center tabular-nums" />
+            <span class="text-slate-500 ml-1">HR</span>
+            <input id="inputHrMin" type="number" step="1" value="40" class="w-12 border border-slate-300 rounded px-1 py-0.5 text-center tabular-nums" />
+            <span class="text-slate-400">–</span>
+            <input id="inputHrMax" type="number" step="1" value="60" class="w-12 border border-slate-300 rounded px-1 py-0.5 text-center tabular-nums" />
+          </div>
+        </div>
+
+        <!-- Botones de Exportación -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnExportPng" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            PNG (300 dpi)
+          </button>
+          <button id="btnExportSvg" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+            </svg>
+            SVG vectorial
+          </button>
+          <button id="btnExportDataCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            Datos (CSV)
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila E: Líneas verticales de campañas termográficas (Cronograma hasta CM-5) -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btnToggleCampaignLines" type="button" role="switch" aria-checked="false"
+            class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 font-medium transition">
+            <span id="campaignToggleTrack" class="relative inline-flex h-4 w-7 items-center rounded-full bg-slate-300 transition-colors">
+              <span id="campaignToggleKnob" class="inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform translate-x-0.5"></span>
+            </span>
+            <span>Líneas verticales de campaña (TG)</span>
+            <span id="campaignToggleState" class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600">Apagado</span>
+          </button>
+          <span class="text-[11px] text-slate-500">
+            Cronograma activo (09:30 / 16:00):
+            <strong class="font-semibold text-slate-700">CM-1</strong> (26–27 feb, 2–3 mar) ·
+            <strong class="font-semibold text-slate-700">CM-2</strong> (27–30 abr) ·
+            <strong class="font-semibold text-slate-700">CM-3</strong> (22 jun) ·
+            <strong class="font-semibold text-slate-700">CM-4</strong> (21–22 sep) ·
+            <strong class="font-semibold text-slate-700">CM-5</strong> (26 nov)
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ÁREA DE GRÁFICAS CIENTÍFICAS (FONDO BLANCO PURO) -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
+      <div id="chartMainWrapper" class="w-full">
+        <div class="flex items-center justify-between mb-1">
+          <h3 id="chartMainTitle" class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
+            Temperatura (°C) y Humedad Relativa (%) · Doble eje
+          </h3>
+          <span id="chartMainSub" class="text-[11px] text-slate-400 tabular-nums"></span>
+        </div>
+        <div id="chartMain" class="w-full h-[460px] sm:h-[520px]"></div>
+      </div>
+
+      <div id="chartSecondWrapper" class="hidden w-full pt-3 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-1">
+          <h3 id="chartSecondTitle" class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
+            Humedad Relativa (%)
+          </h3>
+          <span id="chartSecondSub" class="text-[11px] text-slate-400 tabular-nums"></span>
+        </div>
+        <div id="chartSecond" class="w-full h-[340px] sm:h-[380px]"></div>
+      </div>
+    </section>
+
+    <!-- 4. TABLA DE ESTADÍSTICAS DINÁMICAS -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Estadísticas dinámicas del periodo seleccionado</h3>
+          <p id="statsSubtitle" class="text-xs text-slate-500 mt-0.5">Recalculadas automáticamente según periodo, zoom y sensores activos.</p>
+        </div>
+        <button id="btnExportStatsCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          Exportar estadísticas (CSV)
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <th class="py-2.5 px-3">Sensor</th>
+              <th class="py-2.5 px-3">Zona</th>
+              <th class="py-2.5 px-3 text-right">Cobertura</th>
+              <th class="py-2.5 px-3 text-right">T Mín (°C)</th>
+              <th class="py-2.5 px-3 text-right">T Máx (°C)</th>
+              <th class="py-2.5 px-3 text-right">T Media</th>
+              <th class="py-2.5 px-3 text-right">T Mediana</th>
+              <th class="py-2.5 px-3 text-right">Desv. Est.</th>
+              <th class="py-2.5 px-3 text-right">ΔT Diario</th>
+              <th class="py-2.5 px-3 text-right">% Confort T</th>
+              <th class="py-2.5 px-3 text-right">HR Media</th>
+              <th class="py-2.5 px-3 text-right">HR Rango</th>
+            </tr>
+          </thead>
+          <tbody id="statsTableBody" class="divide-y divide-slate-100 tabular-nums">
+            <!-- Filas dinámicas -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE CONFIGURACIÓN DE SENSORES (ALIAS, COLOR TEMP Y COLOR HR)     -->
+  <!-- ===================================================================== -->
+  <div id="sensorModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Configuración de Sensores y Colores</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Ajusta el alias, color de Temperatura (sólida) y color de HR (punteada).</p>
+        </div>
+        <button id="btnCloseSensorModal" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="px-5 pt-3 pb-1 grid grid-cols-12 gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+        <div class="col-span-1">ID</div>
+        <div class="col-span-2 text-center">Temp</div>
+        <div class="col-span-2 text-center">HR</div>
+        <div class="col-span-4">Alias</div>
+        <div class="col-span-3">Zona</div>
+      </div>
+      <div id="sensorModalBody" class="px-5 py-2 space-y-2.5 max-h-[65vh] overflow-y-auto">
+        <!-- Generado dinámicamente -->
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <button id="btnResetSensors" type="button" class="text-xs font-medium text-slate-600 hover:text-slate-900">Restaurar colores de tesis</button>
+        <button id="btnSaveSensors" type="button" class="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition">Aplicar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE INSTALACIÓN COMO APP (PC / ANDROID / IOS)                    -->
+  <!-- ===================================================================== -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Instalar Observatorio como App</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Ábrelo en ventana propia sin barra de direcciones en PC o móvil.</p>
+        </div>
+        <button id="btnCloseInstallModal" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="px-5 py-4 space-y-3 text-xs text-slate-600">
+        <div id="nativeInstallBox" class="hidden p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 flex items-center justify-between gap-3">
+          <span class="font-medium">Tu navegador permite instalación directa con un clic.</span>
+          <button id="btnTriggerNativeInstall" type="button" class="shrink-0 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition">Instalar ahora</button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+          <p class="font-semibold text-slate-800">En PC (Chrome / Edge)</p>
+          <p>Desde tu URL en GitHub Pages, pulsa el menú <strong>⋮</strong> → <strong>Guardar y compartir</strong> (o <strong>Aplicaciones</strong>) → <strong>Instalar esta página como aplicación</strong>.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+          <p class="font-semibold text-slate-800">En iPhone / iPad (Safari)</p>
+          <p>Pulsa el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba) y selecciona <strong>Añadir a pantalla de inicio</strong>.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+          <p class="font-semibold text-slate-800">En Android (Chrome)</p>
+          <p>Pulsa el menú <strong>⋮</strong> en la esquina superior derecha y elige <strong>Añadir a pantalla de inicio</strong> / <strong>Instalar aplicación</strong>.</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button id="btnDismissInstallModal" type="button" class="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- NOTIFICACIÓN TOAST                                                    -->
+  <!-- ===================================================================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN                                               -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // ===================================================================
+      // 1. PALETA EXACTA DE TESIS, CAMPAÑAS Y ESTADO GLOBAL
+      // ===================================================================
+      const DEFAULT_SENSORS = [
+        { id: 1, key: 'S1', name: 'S1 · Escaleras',          zone: 'Escaleras',      tempColor: '#7F7F7F', hrColor: '#7F7F7F' },
+        { id: 2, key: 'S2', name: 'S2 · Planta baja (A)',    zone: 'Planta baja',    tempColor: '#00B0F0', hrColor: '#00B0F0' },
+        { id: 3, key: 'S3', name: 'S3 · Planta baja (B)',    zone: 'Planta baja',    tempColor: '#4472C4', hrColor: '#4472C4' },
+        { id: 4, key: 'S4', name: 'S4 · Planta primera (A)', zone: 'Planta primera', tempColor: '#E52521', hrColor: '#E52521' },
+        { id: 5, key: 'S5', name: 'S5 · Planta primera (B)', zone: 'Planta primera', tempColor: '#B5171E', hrColor: '#B5171E' },
+        { id: 6, key: 'S6', name: 'S6 · Patio exterior',     zone: 'Patio exterior', tempColor: '#000000', hrColor: '#000000' },
+      ];
+
+      // Campañas termográficas TG definidas en el cronograma (CP-0 a CM-5)
+      // Para activar CM-6, CM-7 o CM-8 en el futuro, descomenta la línea y ajusta las fechas reales:
+      const PREDEFINED_CAMPAIGNS = [
+        { id: 'CP-0', dates: ['2026-02-02', '2026-02-03', '2026-02-04', '2026-02-05'], times: ['09:30', '16:00'] },
+        { id: 'CM-1', dates: ['2026-02-26', '2026-02-27', '2026-03-02', '2026-03-03'], times: ['09:30', '16:00'] },
+        { id: 'CM-2', dates: ['2026-04-27', '2026-04-28', '2026-04-29', '2026-04-30'], times: ['09:30', '16:00'] },
+        { id: 'CM-3', dates: ['2026-06-22'],                                           times: ['09:30', '16:00'] },
+        { id: 'CM-4', dates: ['2026-09-21', '2026-09-22'],                             times: ['09:30', '16:00'] },
+        { id: 'CM-5', dates: ['2026-11-26'],                                           times: ['09:30', '16:00'] },
+        // { id: 'CM-6', dates: ['2026-12-21'],                                        times: ['09:30', '16:00'] },
+        // { id: 'CM-7', dates: ['2027-01-25', '2027-01-26'],                          times: ['09:30', '16:00'] },
+        // { id: 'CM-8', dates: ['2027-03-22'],                                        times: ['09:30', '16:00'] },
+      ];
+
+      const FONT_FAMILY = 'Montserrat, system-ui, sans-serif';
+      const MONTH_NAMES_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+      const state = {
+        workbook: null,
+        fileName: '',
+        sheetName: '',
+        compatibleSheets: [],
+        hiddenSheetCount: 0,
+        dstEmptyRemoved: 0,
+        dstDupMerged: 0,
+        stepMinutes: 15,
+
+        // Datos limpios y ordenados cronológicamente (timestamps en UTC)
+        // { ts: number, t: [6 floats|null], h: [6 floats|null] }
+        records: [],
+        minTs: 0,
+        maxTs: 0,
+
+        // Configuración editable de sensores
+        sensors: DEFAULT_SENSORS.map(s => ({ ...s })),
+        activeSensors: new Set([1, 2, 3, 4, 5, 6]),
+
+        // Ventana de periodo y zoom
+        startTs: 0,
+        endTs: 0,
+        zoomStartTs: 0,
+        zoomEndTs: 0,
+
+        // Modos de visualización y granularidad
+        viewMode: 'combined', // combined | sync | temp | hr | diurnal | delta
+        deltaRefId: 6,
+        granularity: 'auto',  // auto | 15m | 1h | 1d
+        effectiveGran: '15m',
+        showDailyBand: true,
+        interpolateShortGaps: false,
+        xAxisStep: 'auto',    // auto | 24h | 12h | 6h | 3h | 1h
+
+        // Estética y anotaciones editoriales
+        rotateX: true,
+        shadeWeekends: true,
+        showComfort: false,
+        tempMin: 20,
+        tempMax: 26,
+        hrMin: 40,
+        hrMax: 60,
+
+        // Líneas verticales de campaña predefinidas (solo botón ver/ocultar)
+        showCampaignLines: false,
+        lastCampaignDetailMode: null,
+
+        // Instancias ECharts y caché de exportación
+        chartMain: null,
+        chartSecond: null,
+        lastOptionMain: null,
+        lastOptionSecond: null,
+        lastAggregated: [],
+        lastStatsRows: [],
+        zoomDebounce: null,
+      };
+
+      // ===================================================================
+      // 2. UTILIDADES DE FORMATO, FECHAS UTC Y NOTIFICACIONES
+      // ===================================================================
+      const pad2 = n => String(n).padStart(2, '0');
+
+      function formatUtcDateTime(ts) {
+        const d = new Date(ts);
+        return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+      }
+
+      function formatUtcDate(ts) {
+        const d = new Date(ts);
+        return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+      }
+
+      function formatInputDate(ts) {
+        const d = new Date(ts);
+        return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+      }
+
+      function parseInputDateStart(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return Date.UTC(y, m - 1, d, 0, 0, 0);
+      }
+
+      function parseInputDateEnd(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return Date.UTC(y, m - 1, d, 23, 59, 59);
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const palette = {
+          info: 'bg-slate-900 text-white border-slate-800',
+          success: 'bg-emerald-700 text-white border-emerald-600',
+          warning: 'bg-amber-600 text-white border-amber-500',
+          error: 'bg-red-700 text-white border-red-600',
+        };
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-lg transition-all duration-300 opacity-0 translate-y-2 ${palette[type] || palette.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 3800);
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+        const num = parseInt(full, 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      // ===================================================================
+      // 3. PARSER ESTRICTO PARA EXCEL (.xlsx/.xls) Y CSV (.csv)
+      // ===================================================================
+      function parseFlexibleTimestamp(val) {
+        if (val === null || val === undefined || val === '') return null;
+
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          return Date.UTC(val.getFullYear(), val.getMonth(), val.getDate(), val.getHours(), val.getMinutes());
+        }
+
+        if (typeof val === 'number' && isFinite(val) && val > 20000 && val < 80000) {
+          const parsed = XLSX.SSF.parse_date_code(val);
+          if (parsed && parsed.y) {
+            return Date.UTC(parsed.y, parsed.m - 1, parsed.d, parsed.H || 0, parsed.M || 0);
+          }
+        }
+
+        const str = String(val).trim();
+        // 1. Formato europeo estricto DD/MM/YYYY HH:MM(:SS)
+        const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+        if (dmy) {
+          const d = parseInt(dmy[1], 10);
+          const m = parseInt(dmy[2], 10);
+          const y = parseInt(dmy[3], 10);
+          const hh = dmy[4] ? parseInt(dmy[4], 10) : 0;
+          const mm = dmy[5] ? parseInt(dmy[5], 10) : 0;
+          if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+            return Date.UTC(y, m - 1, d, hh, mm);
+          }
+        }
+
+        // 2. Formato ISO YYYY-MM-DD HH:MM(:SS)
+        const iso = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+        if (iso) {
+          const y = parseInt(iso[1], 10);
+          const m = parseInt(iso[2], 10);
+          const d = parseInt(iso[3], 10);
+          const hh = iso[4] ? parseInt(iso[4], 10) : 0;
+          const mm = iso[5] ? parseInt(iso[5], 10) : 0;
+          return Date.UTC(y, m - 1, d, hh, mm);
+        }
+
+        return null;
+      }
+
+      function parseNumericCell(val) {
+        if (val === null || val === undefined || val === '') return null;
+        if (typeof val === 'number') return isFinite(val) ? val : null;
+        const normalized = String(val).trim().replace(',', '.');
+        if (normalized === '' || normalized.toLowerCase() === 'nan' || normalized === '-') return null;
+        const n = Number(normalized);
+        return isFinite(n) ? n : null;
+      }
+
+      function detectColumnMap(headerRow) {
+        if (!Array.isArray(headerRow)) return null;
+        let dateCol = -1;
+        const tempCols = new Array(6).fill(-1);
+        const hrCols = new Array(6).fill(-1);
+
+        headerRow.forEach((raw, idx) => {
+          if (raw === null || raw === undefined) return;
+          const h = String(raw).trim();
+          if (!h) return;
+
+          if (/^(date|fecha|timestamp|fecha[\s_\/]*hora)$/i.test(h) && dateCol === -1) {
+            dateCol = idx;
+            return;
+          }
+
+          // Temp S1..S6 o np S1..S6
+          const tMatch = h.match(/(?:temp|temperatura|np)\s*s\s*([1-6])\b/i);
+          if (tMatch) {
+            const sIdx = parseInt(tMatch[1], 10) - 1;
+            if (tempCols[sIdx] === -1) tempCols[sIdx] = idx;
+            return;
+          }
+
+          // HR S1..S6 o RH S1..S6
+          const hMatch = h.match(/(?:hr|rh|humedad(?:\s+relativa)?)\s*s\s*([1-6])\b/i);
+          if (hMatch) {
+            const sIdx = parseInt(hMatch[1], 10) - 1;
+            if (hrCols[sIdx] === -1) hrCols[sIdx] = idx;
+          }
+        });
+
+        const matchedSensors = tempCols.filter(c => c !== -1).length + hrCols.filter(c => c !== -1).length;
+        if (dateCol === -1 || matchedSensors === 0) return null;
+        return { dateCol, tempCols, hrCols };
+      }
+
+      function findCompatibleSheets(workbook) {
+        const metaSheets = (workbook.Workbook && workbook.Workbook.Sheets) ? workbook.Workbook.Sheets : [];
+        let hiddenCount = 0;
+        const visibleCompatible = [];
+        const fallbackCompatible = [];
+
+        workbook.SheetNames.forEach((name, idx) => {
+          const isHidden = metaSheets[idx] && metaSheets[idx].Hidden && metaSheets[idx].Hidden !== 0;
+          if (isHidden) hiddenCount++;
+
+          const ws = workbook.Sheets[name];
+          if (!ws || !ws['!ref']) return;
+
+          const previewRows = XLSX.utils.sheet_to_json(ws, { header: 1, range: 0, defval: null }).slice(0, 5);
+          let headerRowIdx = -1;
+          let colMap = null;
+          for (let r = 0; r < previewRows.length; r++) {
+            const map = detectColumnMap(previewRows[r]);
+            if (map) {
+              headerRowIdx = r;
+              colMap = map;
+              break;
+            }
+          }
+
+          if (colMap) {
+            const entry = { name, headerRowIdx, colMap, isHidden, isLudo: /ludo\s*data/i.test(name) };
+            if (!isHidden) visibleCompatible.push(entry);
+            else fallbackCompatible.push(entry);
+          }
+        });
+
+        // Priorizar hojas visibles cuyo nombre contenga LUDO DATA
+        visibleCompatible.sort((a, b) => Number(b.isLudo) - Number(a.isLudo));
+        return {
+          hiddenCount,
+          sheets: visibleCompatible.length > 0 ? visibleCompatible : fallbackCompatible,
+        };
+      }
+
+      function parseSheetRows(ws, headerRowIdx, colMap) {
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+        const byTs = new Map();
+        let dstEmptyRemoved = 0;
+        let dstDupMerged = 0;
+
+        for (let r = headerRowIdx + 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+
+          const ts = parseFlexibleTimestamp(row[colMap.dateCol]);
+          if (ts === null) continue;
+
+          const t = new Array(6);
+          const h = new Array(6);
+          let hasAnyValue = false;
+
+          for (let s = 0; s < 6; s++) {
+            const tv = colMap.tempCols[s] !== -1 ? parseNumericCell(row[colMap.tempCols[s]]) : null;
+            const hv = colMap.hrCols[s] !== -1 ? parseNumericCell(row[colMap.hrCols[s]]) : null;
+            t[s] = tv;
+            h[s] = hv;
+            if (tv !== null || hv !== null) hasAnyValue = true;
+          }
+
+          if (byTs.has(ts)) {
+            if (!hasAnyValue) {
+              // Ej. 29/03/2026 01:45 duplicado totalmente vacío -> descartar
+              dstEmptyRemoved++;
+              continue;
+            }
+            const existing = byTs.get(ts);
+            if (!existing.hasAnyValue) {
+              byTs.set(ts, { ts, t, h, countsT: t.map(v => v !== null ? 1 : 0), countsH: h.map(v => v !== null ? 1 : 0), hasAnyValue: true });
+              dstEmptyRemoved++;
+            } else {
+              // Ej. 25/10/2026 02:00-02:45 repetido por cambio de hora -> promediar lecturas válidas
+              dstDupMerged++;
+              for (let s = 0; s < 6; s++) {
+                if (t[s] !== null) {
+                  existing.t[s] = existing.t[s] === null ? t[s] : (existing.t[s] * existing.countsT[s] + t[s]) / (existing.countsT[s] + 1);
+                  existing.countsT[s]++;
+                }
+                if (h[s] !== null) {
+                  existing.h[s] = existing.h[s] === null ? h[s] : (existing.h[s] * existing.countsH[s] + h[s]) / (existing.countsH[s] + 1);
+                  existing.countsH[s]++;
+                }
+              }
+            }
+          } else {
+            byTs.set(ts, {
+              ts,
+              t,
+              h,
+              countsT: t.map(v => v !== null ? 1 : 0),
+              countsH: h.map(v => v !== null ? 1 : 0),
+              hasAnyValue,
+            });
+          }
+        }
+
+        const records = Array.from(byTs.values())
+          .sort((a, b) => a.ts - b.ts)
+          .map(rec => ({
+            ts: rec.ts,
+            t: rec.t.map(v => v !== null ? Math.round(v * 100) / 100 : null),
+            h: rec.h.map(v => v !== null ? Math.round(v * 10) / 10 : null),
+          }));
+
+        // Estimar intervalo de muestreo más frecuente (mediana de diffs)
+        let stepMinutes = 15;
+        if (records.length > 2) {
+          const diffs = [];
+          const sampleLimit = Math.min(records.length, 400);
+          for (let i = 1; i < sampleLimit; i++) {
+            const dMin = Math.round((records[i].ts - records[i - 1].ts) / 60000);
+            if (dMin > 0 && dMin <= 1440) diffs.push(dMin);
+          }
+          if (diffs.length > 0) {
+            diffs.sort((a, b) => a - b);
+            stepMinutes = diffs[Math.floor(diffs.length / 2)];
+          }
+        }
+
+        return { records, dstEmptyRemoved, dstDupMerged, stepMinutes };
+      }
+
+      async function handleFileUpload(file) {
+        if (!file) return;
+        const loadingEl = document.getElementById('loadingIndicator');
+        const loadingTxt = document.getElementById('loadingText');
+        loadingEl.classList.remove('hidden');
+        loadingTxt.textContent = `Leyendo "${file.name}"...`;
+
+        try {
+          const buffer = await file.arrayBuffer();
+          const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+          const { hiddenCount, sheets } = findCompatibleSheets(workbook);
+
+          if (sheets.length === 0) {
+            throw new Error('No se encontró ninguna hoja compatible con columnas "Date" y "Temp S#" / "HR S#".');
+          }
+
+          state.workbook = workbook;
+          state.fileName = file.name;
+          state.hiddenSheetCount = hiddenCount;
+          state.compatibleSheets = sheets;
+
+          loadWorkbookSheet(sheets[0], false);
+          showToast(`Archivo cargado: ${state.records.length.toLocaleString('es-ES')} registros válidos.`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || 'Error al leer el archivo.', 'error');
+        } finally {
+          loadingEl.classList.add('hidden');
+        }
+      }
+
+      function loadWorkbookSheet(sheetInfo, isDemo = false) {
+        const ws = state.workbook.Sheets[sheetInfo.name];
+        const parsed = parseSheetRows(ws, sheetInfo.headerRowIdx, sheetInfo.colMap);
+        if (parsed.records.length === 0) {
+          showToast('La hoja seleccionada no contiene registros temporales válidos.', 'error');
+          return;
+        }
+        state.sheetName = sheetInfo.name;
+        state.dstEmptyRemoved = parsed.dstEmptyRemoved;
+        state.dstDupMerged = parsed.dstDupMerged;
+        state.stepMinutes = parsed.stepMinutes;
+        initializeDataset(parsed.records, isDemo);
+      }
+
+      // ===================================================================
+      // 4. GENERADOR DE DATOS DE DEMOSTRACIÓN (PERFIL REAL FEB-NOV 2026)
+      // ===================================================================
+      function loadDemoData() {
+        const loadingEl = document.getElementById('loadingIndicator');
+        const loadingTxt = document.getElementById('loadingText');
+        loadingEl.classList.remove('hidden');
+        loadingTxt.textContent = 'Generando serie demostrativa Feb–Nov 2026 (27.168 registros)...';
+
+        setTimeout(() => {
+          try {
+            const start = Date.UTC(2026, 1, 21, 0, 0);
+            const end = Date.UTC(2026, 10, 30, 23, 45);
+            const step = 15 * 60000;
+            const s6GapStart = Date.UTC(2026, 5, 22, 13, 15);
+            const s6GapEnd = Date.UTC(2026, 6, 9, 2, 15);
+
+            const records = [];
+            let seed = 4219;
+            const rand = () => {
+              seed = (seed * 16807) % 2147483647;
+              return (seed - 1) / 2147483646;
+            };
+
+            for (let ts = start; ts <= end; ts += step) {
+              const d = new Date(ts);
+              const dayOfYear = Math.floor((ts - Date.UTC(2026, 0, 1)) / 86400000);
+              const hour = d.getUTCHours() + d.getUTCMinutes() / 60;
+              const dow = d.getUTCDay(); // 0=Dom, 6=Sab
+              const isWeekend = dow === 0 || dow === 6;
+
+              // Onda estacional Barcelona (pico final julio / agosto)
+              const seasonal = Math.sin(((dayOfYear - 105) / 365) * Math.PI * 2);
+              const weatherWave = Math.sin(dayOfYear * 0.42) * 1.4 + Math.cos(dayOfYear * 0.17) * 1.1;
+
+              // Exterior S6
+              const diurnalOut = Math.sin(((hour - 8.5) / 24) * Math.PI * 2) * (3.3 + (seasonal + 1) * 0.6);
+              const tOut = 21.8 + seasonal * 8.2 + weatherWave + diurnalOut + (rand() - 0.5) * 0.45;
+              const hrOut = Math.min(92, Math.max(24, 64 - seasonal * 6 - diurnalOut * 2.5 + (rand() - 0.5) * 3));
+
+              // Interiores con amortiguamiento, desfase y pico de ocupación laboral (09:30-17:30)
+              const occPulse = (!isWeekend && hour >= 9.5 && hour <= 18) ? Math.sin(((hour - 9.5) / 8.5) * Math.PI) * 1.15 : 0;
+              const diurnalIn = Math.sin(((hour - 10.5) / 24) * Math.PI * 2) * 1.15;
+
+              const baseIn = 25.0 + seasonal * 6.4 + weatherWave * 0.45 + diurnalIn + occPulse;
+              const t1 = baseIn - 0.8 + (rand() - 0.5) * 0.25;  // S1 Escaleras
+              const t2 = baseIn + 0.15 + (rand() - 0.5) * 0.2;  // S2 PB A
+              const t3 = baseIn + 0.05 + (rand() - 0.5) * 0.2;  // S3 PB B
+              const t4 = baseIn + 1.05 + (rand() - 0.5) * 0.22; // S4 P1 A
+              const t5 = baseIn + 0.98 + (rand() - 0.5) * 0.22; // S5 P1 B
+
+              const hrBase = Math.min(79, Math.max(28, 55 - seasonal * 3.5 - diurnalIn * 1.6 - occPulse * 1.2));
+              const h1 = hrBase + 1.1 + (rand() - 0.5) * 1.2;
+              const h2 = hrBase - 0.4 + (rand() - 0.5) * 1.0;
+              const h3 = hrBase + 0.2 + (rand() - 0.5) * 1.0;
+              const h4 = hrBase - 3.2 + (rand() - 0.5) * 1.0;
+              const h5 = hrBase - 2.9 + (rand() - 0.5) * 1.0;
+
+              const inS6Gap = ts >= s6GapStart && ts <= s6GapEnd;
+
+              records.push({
+                ts,
+                t: [
+                  Math.round(t1 * 10) / 10,
+                  Math.round(t2 * 10) / 10,
+                  Math.round(t3 * 10) / 10,
+                  Math.round(t4 * 10) / 10,
+                  Math.round(t5 * 10) / 10,
+                  inS6Gap ? null : Math.round(tOut * 10) / 10,
+                ],
+                h: [
+                  Math.round(h1),
+                  Math.round(h2),
+                  Math.round(h3),
+                  Math.round(h4),
+                  Math.round(h5),
+                  inS6Gap ? null : Math.round(hrOut),
+                ],
+              });
+            }
+
+            state.workbook = null;
+            state.fileName = 'DEMO · Ludoteca María Gracia Pont (Feb–Nov 2026)';
+            state.sheetName = 'LUDO DATA (21,02-30,11) [Simulado]';
+            state.compatibleSheets = [];
+            state.hiddenSheetCount = 10;
+            state.dstEmptyRemoved = 4;
+            state.dstDupMerged = 4;
+            state.stepMinutes = 15;
+
+            initializeDataset(records, true);
+            showToast('Datos de demostración cargados (semana CM-5 · 22–28 nov).', 'info');
+          } catch (err) {
+            console.error(err);
+            showToast('No se pudo generar la demostración.', 'error');
+          } finally {
+            loadingEl.classList.add('hidden');
+          }
+        }, 40);
+      }
+
+      // ===================================================================
+      // 5. INICIALIZACIÓN DEL DATASET Y CONTROLES
+      // ===================================================================
+      function initializeDataset(records, isDemo) {
+        state.records = records;
+        const minTs = records[0].ts;
+        const maxTs = records[records.length - 1].ts;
+        state.minTs = minTs;
+        state.maxTs = maxTs;
+
+        if (isDemo) {
+          // Enfoque inicial en la semana de noviembre 2026 (CM-5)
+          state.startTs = Date.UTC(2026, 10, 22, 0, 0);
+          state.endTs = Date.UTC(2026, 10, 28, 23, 45);
+          state.showCampaignLines = true;
+        } else {
+          state.startTs = minTs;
+          state.endTs = maxTs;
+        }
+        syncCampaignToggleUI();
+
+        state.zoomStartTs = state.startTs;
+        state.zoomEndTs = state.endTs;
+
+        // Mostrar dashboard
+        document.getElementById('uploadScreen').classList.add('hidden');
+        document.getElementById('dashboardScreen').classList.remove('hidden');
+        document.getElementById('btnOpenSensorModal').classList.remove('hidden');
+        document.getElementById('btnTopUpload').classList.remove('hidden');
+
+        renderDiagnostics();
+        renderSensorChips();
+        renderMonthChips();
+        populateDeltaRefSelect();
+        syncDateInputs();
+        syncControlsUI();
+        updateAllVisuals();
+      }
+
+      function renderDiagnostics() {
+        document.getElementById('diagFileName').textContent = state.fileName;
+        document.getElementById('diagSheetName').textContent = state.sheetName;
+
+        const sheetSel = document.getElementById('sheetSelector');
+        if (state.compatibleSheets.length > 1) {
+          sheetSel.innerHTML = state.compatibleSheets
+            .map((s, idx) => `<option value="${idx}" ${s.name === state.sheetName ? 'selected' : ''}>${s.name}</option>`)
+            .join('');
+          sheetSel.classList.remove('hidden');
+        } else {
+          sheetSel.classList.add('hidden');
+        }
+
+        const hiddenBadge = document.getElementById('diagHiddenBadge');
+        if (state.hiddenSheetCount > 0) {
+          hiddenBadge.textContent = `${state.hiddenSheetCount} hojas ocultas ignoradas`;
+          hiddenBadge.classList.remove('hidden');
+        } else {
+          hiddenBadge.classList.add('hidden');
+        }
+
+        const days = Math.max(1, Math.round((state.maxTs - state.minTs) / 86400000) + 1);
+        document.getElementById('diagRange').textContent = `${formatUtcDate(state.minTs)} – ${formatUtcDate(state.maxTs)} (${days} días)`;
+        document.getElementById('diagCounts').textContent = `${state.records.length.toLocaleString('es-ES')} reg · ${state.stepMinutes} min`;
+
+        const dstBadge = document.getElementById('diagDstBadge');
+        const dstTotal = state.dstEmptyRemoved + state.dstDupMerged;
+        if (dstTotal > 0) {
+          dstBadge.textContent = `DST limpiado (${state.dstEmptyRemoved} vacías, ${state.dstDupMerged} solapadas)`;
+          dstBadge.classList.remove('hidden');
+        } else {
+          dstBadge.classList.add('hidden');
+        }
+
+        // Tarjetas de cobertura por sensor
+        const total = state.records.length || 1;
+        const det = document.getElementById('diagDetails');
+        det.innerHTML = state.sensors.map((s, idx) => {
+          let valid = 0;
+          for (let i = 0; i < state.records.length; i++) {
+            if (state.records[i].t[idx] !== null || state.records[i].h[idx] !== null) valid++;
+          }
+          const pct = (valid / total) * 100;
+          const missing = total - valid;
+          const barColor = pct >= 99 ? 'bg-emerald-500' : pct >= 90 ? 'bg-amber-500' : 'bg-red-500';
+          return `
+            <div class="rounded-lg border border-slate-200 p-2.5 bg-slate-50/50">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-xs font-semibold text-slate-800 truncate">${s.name}</span>
+                <span class="text-xs font-bold tabular-nums text-slate-900">${pct.toFixed(2)}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mb-1.5">
+                <div class="h-full ${barColor}" style="width:${Math.min(100, pct)}%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-500 tabular-nums">
+                <span>${valid.toLocaleString('es-ES')} vál.</span>
+                <span>${missing.toLocaleString('es-ES')} nulos</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderSensorChips() {
+        const container = document.getElementById('sensorChipsContainer');
+        container.innerHTML = state.sensors.map(s => {
+          const active = state.activeSensors.has(s.id);
+          return `
+            <button type="button" data-sensor-id="${s.id}"
+              class="sensor-chip inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition ${
+                active
+                  ? 'bg-white border-slate-300 text-slate-900 shadow-xs'
+                  : 'bg-slate-50 border-slate-200 text-slate-400 opacity-65 hover:opacity-90'
+              }">
+              <span class="inline-flex flex-col gap-0.5 shrink-0">
+                <span class="block w-4 border-t-2" style="border-color:${s.tempColor}"></span>
+                <span class="block w-4 border-t-2 border-dotted" style="border-color:${s.hrColor}"></span>
+              </span>
+              <span>${s.name}</span>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.sensor-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = parseInt(btn.dataset.sensorId, 10);
+            if (state.activeSensors.has(id)) state.activeSensors.delete(id);
+            else state.activeSensors.add(id);
+            renderSensorChips();
+            updateAllVisuals();
+          });
+        });
+      }
+
+      function renderMonthChips() {
+        const container = document.getElementById('monthChipsContainer');
+        const months = [];
+        const seen = new Set();
+
+        for (let i = 0; i < state.records.length; i += 48) {
+          const d = new Date(state.records[i].ts);
+          const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            months.push({ year: d.getUTCFullYear(), month: d.getUTCMonth(), key });
+          }
+        }
+        // Asegurar último registro
+        const dLast = new Date(state.maxTs);
+        const lastKey = `${dLast.getUTCFullYear()}-${dLast.getUTCMonth()}`;
+        if (!seen.has(lastKey)) {
+          months.push({ year: dLast.getUTCFullYear(), month: dLast.getUTCMonth(), key: lastKey });
+        }
+
+        container.innerHTML = `<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Meses:</span>` +
+          months.map(m => `
+            <button type="button" data-year="${m.year}" data-month="${m.month}"
+              class="month-chip px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              ${MONTH_NAMES_SHORT[m.month]} ${String(m.year).slice(-2)}
+            </button>
+          `).join('');
+
+        container.querySelectorAll('.month-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const y = parseInt(btn.dataset.year, 10);
+            const m = parseInt(btn.dataset.month, 10);
+            const mStart = Math.max(state.minTs, Date.UTC(y, m, 1, 0, 0));
+            const mEnd = Math.min(state.maxTs, Date.UTC(y, m + 1, 0, 23, 59, 59));
+            setDateWindow(mStart, mEnd);
+          });
+        });
+      }
+
+      function populateDeltaRefSelect() {
+        const sel = document.getElementById('selectDeltaRef');
+        sel.innerHTML = state.sensors
+          .map(s => `<option value="${s.id}" ${s.id === state.deltaRefId ? 'selected' : ''}>${s.name}</option>`)
+          .join('');
+      }
+
+      function syncDateInputs() {
+        document.getElementById('inputDateStart').value = formatInputDate(state.startTs);
+        document.getElementById('inputDateEnd').value = formatInputDate(state.endTs);
+      }
+
+      function setDateWindow(startTs, endTs) {
+        const clampedStart = Math.max(state.minTs, Math.min(startTs, state.maxTs));
+        const clampedEnd = Math.min(state.maxTs, Math.max(endTs, clampedStart));
+        state.startTs = clampedStart;
+        state.endTs = clampedEnd;
+        state.zoomStartTs = clampedStart;
+        state.zoomEndTs = clampedEnd;
+        syncDateInputs();
+        updateAllVisuals();
+      }
+
+      // ===================================================================
+      // 6. FILTRADO, AGREGACIÓN TEMPORAL Y ANOTACIONES EDITORIALES
+      // ===================================================================
+      function getFilteredRecords(startTs, endTs) {
+        const recs = state.records;
+        // Búsqueda binaria para máximo rendimiento con >27.000 filas
+        let lo = 0, hi = recs.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (recs[mid].ts < startTs) lo = mid + 1;
+          else hi = mid;
+        }
+        const firstIdx = lo;
+
+        lo = firstIdx; hi = recs.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (recs[mid].ts <= endTs) lo = mid + 1;
+          else hi = mid;
+        }
+        return recs.slice(firstIdx, lo);
+      }
+
+      function resolveGranularity(spanMs) {
+        if (state.granularity !== 'auto') return state.granularity;
+        const days = spanMs / 86400000;
+        if (days <= 16) return '15m';
+        if (days <= 75) return '1h';
+        return '1d';
+      }
+
+      function interpolateShortGapsInSeries(points, maxGapMs) {
+        // Copia superficial para no mutar state.records
+        const out = points.map(p => ({ ts: p.ts, t: [...p.t], h: [...p.h] }));
+        for (let s = 0; s < 6; s++) {
+          ['t', 'h'].forEach(prop => {
+            let lastValidIdx = -1;
+            for (let i = 0; i < out.length; i++) {
+              if (out[i][prop][s] !== null) {
+                if (lastValidIdx !== -1 && i - lastValidIdx > 1) {
+                  const gapMs = out[i].ts - out[lastValidIdx].ts;
+                  if (gapMs <= maxGapMs) {
+                    const v0 = out[lastValidIdx][prop][s];
+                    const v1 = out[i][prop][s];
+                    const t0 = out[lastValidIdx].ts;
+                    for (let k = lastValidIdx + 1; k < i; k++) {
+                      const ratio = (out[k].ts - t0) / gapMs;
+                      const val = v0 + (v1 - v0) * ratio;
+                      out[k][prop][s] = prop === 't' ? Math.round(val * 100) / 100 : Math.round(val * 10) / 10;
+                    }
+                  }
+                }
+                lastValidIdx = i;
+              }
+            }
+          });
+        }
+        return out;
+      }
+
+      function aggregateRecords(filtered, gran) {
+        if (filtered.length === 0) return [];
+
+        if (gran === '15m') {
+          const base = state.interpolateShortGaps
+            ? interpolateShortGapsInSeries(filtered, 2 * 3600000)
+            : filtered;
+          return base.map(r => ({
+            ts: r.ts,
+            t: r.t,
+            h: r.h,
+            tMin: null,
+            tMax: null,
+          }));
+        }
+
+        const buckets = new Map();
+        const isHourly = gran === '1h';
+
+        for (let i = 0; i < filtered.length; i++) {
+          const r = filtered[i];
+          const d = new Date(r.ts);
+          const bucketTs = isHourly
+            ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), 0)
+            : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12, 0);
+
+          let b = buckets.get(bucketTs);
+          if (!b) {
+            b = {
+              ts: bucketTs,
+              sumT: [0, 0, 0, 0, 0, 0], cntT: [0, 0, 0, 0, 0, 0],
+              minT: [Infinity, Infinity, Infinity, Infinity, Infinity, Infinity],
+              maxT: [-Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity],
+              sumH: [0, 0, 0, 0, 0, 0], cntH: [0, 0, 0, 0, 0, 0],
+            };
+            buckets.set(bucketTs, b);
+          }
+
+          for (let s = 0; s < 6; s++) {
+            const tv = r.t[s];
+            const hv = r.h[s];
+            if (tv !== null) {
+              b.sumT[s] += tv;
+              b.cntT[s]++;
+              if (tv < b.minT[s]) b.minT[s] = tv;
+              if (tv > b.maxT[s]) b.maxT[s] = tv;
+            }
+            if (hv !== null) {
+              b.sumH[s] += hv;
+              b.cntH[s]++;
+            }
+          }
+        }
+
+        return Array.from(buckets.values())
+          .sort((a, b) => a.ts - b.ts)
+          .map(b => ({
+            ts: b.ts,
+            t: b.sumT.map((sum, s) => b.cntT[s] > 0 ? Math.round((sum / b.cntT[s]) * 100) / 100 : null),
+            h: b.sumH.map((sum, s) => b.cntH[s] > 0 ? Math.round((sum / b.cntH[s]) * 10) / 10 : null),
+            tMin: b.minT.map((v, s) => b.cntT[s] > 0 ? Math.round(v * 100) / 100 : null),
+            tMax: b.maxT.map((v, s) => b.cntT[s] > 0 ? Math.round(v * 100) / 100 : null),
+          }));
+      }
+
+      function computeDiurnalProfile(filtered) {
+        // 96 ranuras de 15 minutos (00:00 a 23:45)
+        const slots = Array.from({ length: 96 }, (_, idx) => {
+          const hh = Math.floor(idx / 4);
+          const mm = (idx % 4) * 15;
+          return {
+            label: `${pad2(hh)}:${pad2(mm)}`,
+            sumT: [0, 0, 0, 0, 0, 0], cntT: [0, 0, 0, 0, 0, 0],
+            sumH: [0, 0, 0, 0, 0, 0], cntH: [0, 0, 0, 0, 0, 0],
+          };
+        });
+
+        for (let i = 0; i < filtered.length; i++) {
+          const r = filtered[i];
+          const d = new Date(r.ts);
+          const slotIdx = d.getUTCHours() * 4 + Math.floor(d.getUTCMinutes() / 15);
+          const slot = slots[slotIdx];
+          if (!slot) continue;
+          for (let s = 0; s < 6; s++) {
+            if (r.t[s] !== null) { slot.sumT[s] += r.t[s]; slot.cntT[s]++; }
+            if (r.h[s] !== null) { slot.sumH[s] += r.h[s]; slot.cntH[s]++; }
+          }
+        }
+
+        return slots.map(sl => ({
+          label: sl.label,
+          t: sl.sumT.map((sum, s) => sl.cntT[s] > 0 ? Math.round((sum / sl.cntT[s]) * 100) / 100 : null),
+          h: sl.sumH.map((sum, s) => sl.cntH[s] > 0 ? Math.round((sum / sl.cntH[s]) * 10) / 10 : null),
+        }));
+      }
+
+      function buildWeekendMarkAreas(rangeStartTs, rangeEndTs) {
+        if (!state.shadeWeekends || state.viewMode === 'diurnal') return [];
+        const spanDays = (rangeEndTs - rangeStartTs) / 86400000;
+        if (spanDays > 62) return []; // Evitar saturación visual en vista de muchos meses
+
+        const areas = [];
+        const d0 = new Date(rangeStartTs);
+        let dayTs = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate(), 0, 0);
+
+        while (dayTs <= rangeEndTs) {
+          const dow = new Date(dayTs).getUTCDay(); // 6 = Sáb, 0 = Dom
+          if (dow === 6 || dow === 0) {
+            const x0 = Math.max(dayTs, rangeStartTs);
+            const x1 = Math.min(dayTs + 86400000, rangeEndTs);
+            if (x1 > x0) {
+              areas.push([
+                {
+                  xAxis: x0,
+                  name: dow === 6 ? 'SAB' : 'DOM',
+                  itemStyle: { color: 'rgba(148, 163, 184, 0.13)' },
+                  label: {
+                    show: spanDays <= 35,
+                    position: 'insideBottom',
+                    distance: 8,
+                    color: '#64748B',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontFamily: FONT_FAMILY,
+                  },
+                },
+                { xAxis: x1 },
+              ]);
+            }
+          }
+          dayTs += 86400000;
+        }
+        return areas;
+      }
+
+      function buildCampaignMarkLines(visibleStartTs, visibleEndTs, rangeStartTs, rangeEndTs) {
+        if (!state.showCampaignLines || state.viewMode === 'diurnal') return [];
+        const visibleSpanDays = (visibleEndTs - visibleStartTs) / 86400000;
+        const isWideView = visibleSpanDays > 35;
+        state.lastCampaignDetailMode = isWideView ? 'wide' : 'detail';
+
+        const lines = [];
+
+        PREDEFINED_CAMPAIGNS.forEach(camp => {
+          const timestamps = [];
+          camp.dates.forEach(dateStr => {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            if (!y || !m || !d) return;
+            camp.times.forEach(timeStr => {
+              const [hh, mm] = timeStr.split(':').map(Number);
+              const ts = Date.UTC(y, m - 1, d, hh || 0, mm || 0);
+              if (ts >= rangeStartTs && ts <= rangeEndTs) {
+                timestamps.push({ ts, timeStr });
+              }
+            });
+          });
+
+          if (timestamps.length === 0) return;
+
+          if (isWideView) {
+            // En vista amplia (> 35 días), una sola línea vertical limpia por campaña con su código (CM-1..CM-5)
+            const midTs = Math.round((timestamps[0].ts + timestamps[timestamps.length - 1].ts) / 2);
+            lines.push({
+              xAxis: midTs,
+              lineStyle: { color: '#111111', type: 'dotted', width: 1.8 },
+              label: {
+                show: true,
+                formatter: camp.id,
+                position: 'end',
+                distance: 6,
+                color: '#111111',
+                fontSize: 10,
+                fontWeight: 700,
+                fontFamily: FONT_FAMILY,
+                backgroundColor: 'rgba(255,255,255,0.88)',
+                padding: [1, 4],
+                borderRadius: 3,
+              },
+            });
+          } else {
+            // En vista detallada (<= 35 días), líneas exactas a las 09:30 y 16:00 con etiqueta TG arriba y hora abajo
+            timestamps.forEach(({ ts, timeStr }) => {
+              lines.push({
+                xAxis: ts,
+                lineStyle: { color: '#111111', type: 'dotted', width: 2 },
+                label: {
+                  show: true,
+                  formatter: timeStr,
+                  position: 'insideStartBottom',
+                  rotate: 90,
+                  distance: 8,
+                  color: '#111111',
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  fontFamily: FONT_FAMILY,
+                  backgroundColor: 'rgba(255,255,255,0.82)',
+                  padding: [1, 3],
+                },
+              });
+              lines.push({
+                xAxis: ts,
+                lineStyle: { opacity: 0 },
+                label: {
+                  show: true,
+                  formatter: 'TG',
+                  position: 'insideEndTop',
+                  rotate: 90,
+                  distance: 6,
+                  color: '#111111',
+                  fontSize: 10,
+                  fontWeight: 600,
+                  fontFamily: FONT_FAMILY,
+                  backgroundColor: 'rgba(255,255,255,0.82)',
+                  padding: [1, 3],
+                },
+              });
+            });
+          }
+        });
+
+        return lines;
+      }
+
+      // ===================================================================
+      // 7. RENDERIZADO DE GRÁFICAS CON APACHE ECHARTS (UTC 00:00 + TESIS)
+      // ===================================================================
+      function getXAxisIntervalBounds(spanMs) {
+        const H = 3600000;
+        const D = 86400000;
+        if (state.xAxisStep === '1h')  return { minInterval: 1 * H,  maxInterval: 1 * H };
+        if (state.xAxisStep === '3h')  return { minInterval: 3 * H,  maxInterval: 3 * H };
+        if (state.xAxisStep === '6h')  return { minInterval: 6 * H,  maxInterval: 6 * H };
+        if (state.xAxisStep === '12h') return { minInterval: 12 * H, maxInterval: 12 * H };
+        if (state.xAxisStep === '24h') return { minInterval: 1 * D,  maxInterval: 1 * D };
+
+        // Modo Auto (siempre divisores exactos de 24 h en UTC -> anclados a 00:00)
+        const days = spanMs / D;
+        if (days <= 1.2) return { minInterval: 3 * H,  maxInterval: 3 * H };
+        if (days <= 4.5) return { minInterval: 6 * H,  maxInterval: 6 * H };
+        if (days <= 10)  return { minInterval: 12 * H, maxInterval: 12 * H };
+        if (days <= 32)  return { minInterval: 1 * D,  maxInterval: 1 * D };
+        if (days <= 75)  return { minInterval: 7 * D,  maxInterval: undefined };
+        return { minInterval: 15 * D, maxInterval: undefined };
+      }
+
+      function makeLegendIconPath(isDotted) {
+        return isDotted
+          ? 'path://M0,4 L2,4 L2,6 L0,6 Z M4,4 L6,4 L6,6 L4,6 Z M8,4 L10,4 L10,6 L8,6 Z M12,4 L14,4 L14,6 L12,6 Z M16,4 L18,4 L18,6 L16,6 Z'
+          : 'path://M0,4 L18,4 L18,6 L0,6 Z';
+      }
+
+      function buildChartOption({ panelType, data, isDiurnal, showSlider, connectGroup }) {
+        const activeList = state.sensors.filter(s => state.activeSensors.has(s.id));
+        const series = [];
+        const legendItems = [];
+
+        const includeTemp = panelType === 'combined' || panelType === 'temp' || panelType === 'diurnal';
+        const includeHr = panelType === 'combined' || panelType === 'hr' || panelType === 'diurnal';
+        const isDelta = panelType === 'delta';
+        const isDualAxis = panelType === 'combined' || panelType === 'diurnal';
+        const showBand = !isDiurnal && !isDelta && state.effectiveGran === '1d' && state.showDailyBand && includeTemp;
+
+        const refIdx = state.deltaRefId - 1;
+
+        // 1. Series de Temperatura (línea continua) o Diferencial ΔT
+        if (includeTemp || isDelta) {
+          activeList.forEach(s => {
+            const idx = s.id - 1;
+            if (isDelta && s.id === state.deltaRefId) return;
+
+            const name = isDelta ? `ΔT ${s.key} − S${state.deltaRefId} (°C)` : `Temp ${s.key} (°C)`;
+            const lineWidth = s.id === 6 ? 2.2 : 2;
+
+            // Banda mín.–máx. diario opcional
+            if (showBand) {
+              const stackKey = `band_${s.id}`;
+              series.push({
+                name: `${name}__band_min`,
+                type: 'line',
+                yAxisIndex: 0,
+                stack: stackKey,
+                symbol: 'none',
+                silent: true,
+                lineStyle: { opacity: 0 },
+                areaStyle: { opacity: 0 },
+                tooltip: { show: false },
+                connectNulls: false,
+                data: data.map(r => [r.ts, r.tMin ? r.tMin[idx] : null]),
+                z: 1,
+              });
+              series.push({
+                name: `${name}__band_diff`,
+                type: 'line',
+                yAxisIndex: 0,
+                stack: stackKey,
+                symbol: 'none',
+                silent: true,
+                lineStyle: { opacity: 0 },
+                areaStyle: { color: hexToRgba(s.tempColor, 0.14) },
+                tooltip: { show: false },
+                connectNulls: false,
+                data: data.map(r => {
+                  const lo = r.tMin ? r.tMin[idx] : null;
+                  const hi = r.tMax ? r.tMax[idx] : null;
+                  return [r.ts, lo !== null && hi !== null ? Math.round((hi - lo) * 100) / 100 : null];
+                }),
+                z: 1,
+              });
+            }
+
+            const pts = isDiurnal
+              ? data.map(r => r.t[idx])
+              : data.map(r => {
+                  if (isDelta) {
+                    const a = r.t[idx];
+                    const b = r.t[refIdx];
+                    return [r.ts, (a !== null && b !== null) ? Math.round((a - b) * 100) / 100 : null];
+                  }
+                  return [r.ts, r.t[idx]];
+                });
+
+            legendItems.push({
+              name,
+              icon: makeLegendIconPath(false),
+              itemStyle: { color: s.tempColor },
+            });
+
+            series.push({
+              name,
+              type: 'line',
+              yAxisIndex: 0,
+              showSymbol: false,
+              symbol: 'circle',
+              symbolSize: 5,
+              smooth: false,
+              connectNulls: false,
+              itemStyle: { color: s.tempColor },
+              lineStyle: { color: s.tempColor, width: lineWidth, type: 'solid' },
+              emphasis: { focus: 'series', lineStyle: { width: lineWidth + 0.8 } },
+              data: pts,
+              z: s.id === 6 ? 6 : 5,
+            });
+          });
+        }
+
+        // 2. Series de Humedad Relativa (línea punteada)
+        if (includeHr) {
+          const hrAxisIndex = isDualAxis ? 1 : 0;
+          activeList.forEach(s => {
+            const idx = s.id - 1;
+            const name = `HR ${s.key} (%)`;
+            const lineWidth = s.id === 6 ? 1.7 : 1.5;
+
+            const pts = isDiurnal
+              ? data.map(r => r.h[idx])
+              : data.map(r => [r.ts, r.h[idx]]);
+
+            legendItems.push({
+              name,
+              icon: makeLegendIconPath(true),
+              itemStyle: { color: s.hrColor },
+            });
+
+            series.push({
+              name,
+              type: 'line',
+              yAxisIndex: hrAxisIndex,
+              showSymbol: false,
+              symbol: 'circle',
+              symbolSize: 4,
+              smooth: false,
+              connectNulls: false,
+              itemStyle: { color: s.hrColor },
+              lineStyle: { color: s.hrColor, width: lineWidth, type: [2, 3] },
+              emphasis: { focus: 'series', lineStyle: { width: lineWidth + 0.7 } },
+              data: pts,
+              z: 4,
+            });
+          });
+        }
+
+        // 3. Anotaciones editoriales: fines de semana, líneas de campaña, 0 °C y confort
+        if (series.length > 0) {
+          const markAreas = [];
+          const markLines = [];
+
+          if (!isDiurnal) {
+            markAreas.push(...buildWeekendMarkAreas(state.startTs, state.endTs));
+            markLines.push(...buildCampaignMarkLines(
+              state.zoomStartTs ?? state.startTs,
+              state.zoomEndTs ?? state.endTs,
+              state.startTs,
+              state.endTs
+            ));
+          }
+
+          if (isDelta) {
+            markLines.push({
+              yAxis: 0,
+              lineStyle: { color: '#64748B', type: 'dashed', width: 1.2 },
+              label: { show: true, formatter: '0 °C', position: 'insideEndTop', color: '#475569', fontSize: 10, fontFamily: FONT_FAMILY },
+            });
+          }
+
+          if (state.showComfort && !isDelta) {
+            if (includeTemp) {
+              markAreas.push([
+                {
+                  yAxis: state.tempMin,
+                  itemStyle: { color: 'rgba(16, 185, 129, 0.08)' },
+                  label: {
+                    show: true,
+                    formatter: `Confort T (${state.tempMin}–${state.tempMax} °C)`,
+                    position: 'insideTopRight',
+                    color: '#047857',
+                    fontSize: 10,
+                    fontFamily: FONT_FAMILY,
+                  },
+                },
+                { yAxis: state.tempMax },
+              ]);
+            }
+            if (panelType === 'hr') {
+              markAreas.push([
+                {
+                  yAxis: state.hrMin,
+                  itemStyle: { color: 'rgba(14, 165, 233, 0.09)' },
+                  label: {
+                    show: true,
+                    formatter: `Confort HR (${state.hrMin}–${state.hrMax} %)`,
+                    position: 'insideTopRight',
+                    color: '#0369A1',
+                    fontSize: 10,
+                    fontFamily: FONT_FAMILY,
+                  },
+                },
+                { yAxis: state.hrMax },
+              ]);
+            }
+          }
+
+          const targetSeries = series.find(s => !s.name.endsWith('__band_min') && !s.name.endsWith('__band_diff')) || series[0];
+          targetSeries.id = '__annotation_anchor__';
+          if (markAreas.length > 0) {
+            targetSeries.markArea = { silent: true, data: markAreas };
+          }
+          if (markLines.length > 0) {
+            targetSeries.markLine = { symbol: ['none', 'none'], silent: true, animation: false, data: markLines };
+          }
+        }
+
+        // 4. Ejes Y (con nameGap: 18 para evitar recorte superior)
+        const yAxes = [];
+        if (isDualAxis) {
+          yAxes.push({
+            type: 'value',
+            name: 'Temp (°C)',
+            nameLocation: 'end',
+            nameGap: 18,
+            nameTextStyle: { color: '#334155', fontSize: 11, fontWeight: 600, fontFamily: FONT_FAMILY },
+            scale: true,
+            axisLabel: { color: '#475569', fontSize: 10.5, fontFamily: FONT_FAMILY },
+            splitLine: { show: true, lineStyle: { color: '#E2E8F0', type: 'solid', width: 0.8 } },
+          });
+          yAxes.push({
+            type: 'value',
+            name: 'HR (%)',
+            nameLocation: 'end',
+            nameGap: 18,
+            nameTextStyle: { color: '#334155', fontSize: 11, fontWeight: 600, fontFamily: FONT_FAMILY },
+            min: 0,
+            max: 100,
+            axisLabel: { color: '#475569', fontSize: 10.5, formatter: '{value}%', fontFamily: FONT_FAMILY },
+            splitLine: { show: false },
+          });
+        } else if (panelType === 'hr') {
+          yAxes.push({
+            type: 'value',
+            name: 'HR (%)',
+            nameLocation: 'end',
+            nameGap: 18,
+            nameTextStyle: { color: '#334155', fontSize: 11, fontWeight: 600, fontFamily: FONT_FAMILY },
+            min: 0,
+            max: 100,
+            axisLabel: { color: '#475569', fontSize: 10.5, formatter: '{value}%', fontFamily: FONT_FAMILY },
+            splitLine: { show: true, lineStyle: { color: '#E2E8F0', width: 0.8 } },
+          });
+        } else {
+          yAxes.push({
+            type: 'value',
+            name: isDelta ? 'ΔT (°C)' : 'Temp (°C)',
+            nameLocation: 'end',
+            nameGap: 18,
+            nameTextStyle: { color: '#334155', fontSize: 11, fontWeight: 600, fontFamily: FONT_FAMILY },
+            scale: true,
+            axisLabel: { color: '#475569', fontSize: 10.5, fontFamily: FONT_FAMILY },
+            splitLine: { show: true, lineStyle: { color: '#E2E8F0', width: 0.8 } },
+          });
+        }
+
+        // 5. Eje X (en UTC estricto para anclaje exacto a 00:00)
+        const visibleSpan = (state.zoomEndTs && state.zoomEndTs > state.zoomStartTs)
+          ? (state.zoomEndTs - state.zoomStartTs)
+          : (state.endTs - state.startTs);
+        const bounds = getXAxisIntervalBounds(visibleSpan);
+
+        const xAxis = isDiurnal
+          ? {
+              type: 'category',
+              data: data.map(r => r.label),
+              boundaryGap: false,
+              axisLine: { lineStyle: { color: '#94A3B8' } },
+              axisLabel: {
+                color: '#475569',
+                fontSize: 10,
+                interval: 3, // cada 1 hora (4 pasos de 15 min)
+                rotate: state.rotateX ? 90 : 0,
+                fontFamily: FONT_FAMILY,
+              },
+              splitLine: { show: true, lineStyle: { color: '#E2E8F0', type: 'dashed' } },
+            }
+          : {
+              type: 'time',
+              min: state.startTs,
+              max: state.endTs,
+              minInterval: bounds.minInterval,
+              maxInterval: bounds.maxInterval,
+              axisLine: { lineStyle: { color: '#94A3B8' } },
+              axisTick: { show: true, lineStyle: { color: '#94A3B8' } },
+              splitLine: { show: true, lineStyle: { color: '#E2E8F0', type: 'dashed', width: 0.9 } },
+              axisLabel: {
+                color: '#475569',
+                fontSize: 10,
+                rotate: state.rotateX ? 90 : 0,
+                margin: 10,
+                fontFamily: FONT_FAMILY,
+                hideOverlap: true,
+                formatter: value => {
+                  const d = new Date(value);
+                  const datePart = `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+                  const hh = d.getUTCHours();
+                  const mm = d.getUTCMinutes();
+                  const curSpanDays = ((state.zoomEndTs || state.endTs) - (state.zoomStartTs || state.startTs)) / 86400000;
+                  if (state.xAxisStep === '24h' || (state.xAxisStep === 'auto' && curSpanDays > 32 && hh === 0 && mm === 0)) {
+                    return datePart;
+                  }
+                  return `${datePart} ${pad2(hh)}:${pad2(mm)}`;
+                },
+              },
+            };
+
+        const bottomGrid = (state.rotateX ? 112 : 66) + (showSlider ? 42 : 0) + 28;
+
+        const dataZoom = isDiurnal
+          ? []
+          : [
+              { type: 'inside', xAxisIndex: 0, filterMode: 'none' },
+              ...(showSlider
+                ? [{
+                    type: 'slider',
+                    xAxisIndex: 0,
+                    filterMode: 'none',
+                    height: 20,
+                    bottom: 34,
+                    borderColor: '#CBD5E1',
+                    fillerColor: 'rgba(0, 176, 240, 0.14)',
+                    handleStyle: { color: '#0F172A', borderColor: '#0F172A' },
+                    textStyle: { fontFamily: FONT_FAMILY, fontSize: 10, color: '#475569' },
+                    labelFormatter: val => formatUtcDateTime(val),
+                  }]
+                : []),
+            ];
+
+        return {
+          useUTC: true,
+          backgroundColor: '#FFFFFF',
+          animation: false,
+          textStyle: { fontFamily: FONT_FAMILY },
+          grid: {
+            top: 50,
+            left: 54,
+            right: isDualAxis ? 56 : 26,
+            bottom: bottomGrid,
+            containLabel: false,
+          },
+          tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(255, 255, 255, 0.97)',
+            borderColor: '#CBD5E1',
+            borderWidth: 1,
+            textStyle: { color: '#0F172A', fontSize: 11, fontFamily: FONT_FAMILY },
+            axisPointer: { type: 'line', lineStyle: { color: '#64748B', width: 1, type: 'dashed' } },
+            formatter: params => {
+              if (!Array.isArray(params) || params.length === 0) return '';
+              const header = isDiurnal
+                ? `Hora tipo: ${params[0].axisValue}`
+                : formatUtcDateTime(params[0].axisValue);
+              const rowsHtml = params
+                .filter(p => !p.seriesName.endsWith('__band_min') && !p.seriesName.endsWith('__band_diff'))
+                .map(p => {
+                  const val = Array.isArray(p.value) ? p.value[1] : p.value;
+                  const unit = p.seriesName.includes('HR') ? '%' : '°C';
+                  const formatted = (val === null || val === undefined || isNaN(val))
+                    ? '<span style="color:#94A3B8">—</span>'
+                    : `<strong>${Number(val).toFixed(unit === '%' ? 0 : 1)} ${unit}</strong>`;
+                  const isHr = p.seriesName.includes('HR');
+                  const swatch = isHr
+                    ? `<span style="display:inline-block;width:14px;border-top:2px dotted ${p.color};vertical-align:middle;margin-right:6px;"></span>`
+                    : `<span style="display:inline-block;width:14px;border-top:2px solid ${p.color};vertical-align:middle;margin-right:6px;"></span>`;
+                  return `<div style="display:flex;justify-content:space-between;gap:14px;align-items:center;line-height:1.5;">
+                    <span>${swatch}${p.seriesName}</span>
+                    <span style="font-variant-numeric:tabular-nums;">${formatted}</span>
+                  </div>`;
+                }).join('');
+              return `<div style="font-weight:700;margin-bottom:5px;border-bottom:1px solid #E2E8F0;padding-bottom:3px;">${header}</div>${rowsHtml}`;
+            },
+          },
+          legend: {
+            type: 'plain',
+            bottom: 4,
+            left: 'center',
+            itemWidth: 18,
+            itemHeight: 8,
+            itemGap: 14,
+            textStyle: { color: '#334155', fontSize: 10.5, fontFamily: FONT_FAMILY },
+            data: legendItems,
+          },
+          xAxis: [xAxis],
+          yAxis: yAxes,
+          dataZoom,
+          series,
+        };
+      }
+
+      function attachZoomListener(chartInstance) {
+        chartInstance.off('datazoom');
+        chartInstance.on('datazoom', () => {
+          clearTimeout(state.zoomDebounce);
+          state.zoomDebounce = setTimeout(() => {
+            const opt = chartInstance.getOption();
+            const dz = opt && opt.dataZoom && opt.dataZoom[0];
+            if (!dz) return;
+
+            const span = state.endTs - state.startTs;
+            if (typeof dz.startValue === 'number' && typeof dz.endValue === 'number') {
+              state.zoomStartTs = Math.max(state.startTs, Math.round(dz.startValue));
+              state.zoomEndTs = Math.min(state.endTs, Math.round(dz.endValue));
+            } else if (typeof dz.start === 'number' && typeof dz.end === 'number') {
+              state.zoomStartTs = Math.round(state.startTs + (span * dz.start) / 100);
+              state.zoomEndTs = Math.round(state.startTs + (span * dz.end) / 100);
+            }
+
+            // En modo Auto (00:00), ajustar dinámicamente minInterval/maxInterval en UTC según ventana visible
+            if (state.xAxisStep === 'auto' && state.viewMode !== 'diurnal') {
+              const bounds = getXAxisIntervalBounds(state.zoomEndTs - state.zoomStartTs);
+              const axisPatch = { xAxis: [{ minInterval: bounds.minInterval, maxInterval: bounds.maxInterval }] };
+              state.chartMain.setOption(axisPatch);
+              if (state.viewMode === 'sync' && state.chartSecond) {
+                state.chartSecond.setOption(axisPatch);
+              }
+            }
+
+            // Alternar automáticamente etiquetas de campaña (CM-1..CM-5 vs 09:30/16:00 + TG) al cruzar el umbral de 35 días
+            if (state.showCampaignLines && state.viewMode !== 'diurnal') {
+              const desiredMode = ((state.zoomEndTs - state.zoomStartTs) / 86400000) > 35 ? 'wide' : 'detail';
+              if (desiredMode !== state.lastCampaignDetailMode) {
+                const updatedLines = buildCampaignMarkLines(state.zoomStartTs, state.zoomEndTs, state.startTs, state.endTs);
+                if (state.viewMode === 'delta') {
+                  updatedLines.push({
+                    yAxis: 0,
+                    lineStyle: { color: '#64748B', type: 'dashed', width: 1.2 },
+                    label: { show: true, formatter: '0 °C', position: 'insideEndTop', color: '#475569', fontSize: 10, fontFamily: FONT_FAMILY },
+                  });
+                }
+                const mlPatch = { series: [{ id: '__annotation_anchor__', markLine: { symbol: ['none', 'none'], silent: true, animation: false, data: updatedLines } }] };
+                state.chartMain.setOption(mlPatch);
+                if (state.viewMode === 'sync' && state.chartSecond) {
+                  state.chartSecond.setOption(mlPatch);
+                }
+              }
+            }
+
+            renderStatsTable();
+          }, 120);
+        });
+      }
+
+      function renderCharts() {
+        const filtered = getFilteredRecords(state.startTs, state.endTs);
+        const spanMs = Math.max(1, state.endTs - state.startTs);
+        state.effectiveGran = resolveGranularity(spanMs);
+
+        const isDiurnal = state.viewMode === 'diurnal';
+        const data = isDiurnal ? computeDiurnalProfile(filtered) : aggregateRecords(filtered, state.effectiveGran);
+        state.lastAggregated = data;
+
+        // Mostrar/ocultar controles contextuales
+        document.getElementById('wrapDailyBand').classList.toggle('hidden', isDiurnal || state.effectiveGran !== '1d' || state.viewMode === 'hr' || state.viewMode === 'delta');
+        document.getElementById('wrapDeltaRef').classList.toggle('hidden', state.viewMode !== 'delta');
+        document.getElementById('wrapGranularity').classList.toggle('hidden', isDiurnal);
+
+        const granLabel = isDiurnal
+          ? 'Perfil horario medio (00:00–23:45)'
+          : (state.effectiveGran === '15m' ? '15 min (crudo)' : state.effectiveGran === '1h' ? 'Promedio 1 h' : 'Promedio diario');
+
+        const mainTitle = document.getElementById('chartMainTitle');
+        const mainSub = document.getElementById('chartMainSub');
+        const secondWrap = document.getElementById('chartSecondWrapper');
+        const mainDiv = document.getElementById('chartMain');
+        const secondDiv = document.getElementById('chartSecond');
+
+        if (!state.chartMain) {
+          state.chartMain = echarts.init(mainDiv, null, { renderer: 'canvas' });
+        }
+
+        if (state.viewMode === 'sync') {
+          secondWrap.classList.remove('hidden');
+          mainDiv.className = 'w-full h-[350px] sm:h-[390px]';
+          mainTitle.textContent = 'Temperatura del aire (°C)';
+          mainSub.textContent = `${granLabel} · ${data.length.toLocaleString('es-ES')} puntos`;
+          document.getElementById('chartSecondTitle').textContent = 'Humedad Relativa (%)';
+          document.getElementById('chartSecondSub').textContent = `${granLabel} · Sincronizado`;
+
+          if (!state.chartSecond) {
+            state.chartSecond = echarts.init(secondDiv, null, { renderer: 'canvas' });
+          }
+
+          const optTemp = buildChartOption({ panelType: 'temp', data, isDiurnal: false, showSlider: false });
+          const optHr = buildChartOption({ panelType: 'hr', data, isDiurnal: false, showSlider: true });
+          state.lastOptionMain = optTemp;
+          state.lastOptionSecond = optHr;
+
+          state.chartMain.clear();
+          state.chartSecond.clear();
+          state.chartMain.setOption(optTemp, true);
+          state.chartSecond.setOption(optHr, true);
+
+          state.chartMain.group = 'ludoSync';
+          state.chartSecond.group = 'ludoSync';
+          echarts.connect('ludoSync');
+
+          attachZoomListener(state.chartMain);
+          attachZoomListener(state.chartSecond);
+          state.chartMain.resize();
+          state.chartSecond.resize();
+        } else {
+          secondWrap.classList.add('hidden');
+          mainDiv.className = 'w-full h-[460px] sm:h-[520px]';
+          if (state.chartSecond) {
+            echarts.disconnect('ludoSync');
+          }
+
+          const titles = {
+            combined: 'Temperatura (°C) y Humedad Relativa (%) · Doble eje',
+            temp: 'Temperatura del aire (°C)',
+            hr: 'Humedad Relativa (%)',
+            diurnal: 'Día tipo · Perfil horario medio (00:00–23:45)',
+            delta: `Diferencial térmico ΔT respecto a S${state.deltaRefId} (°C)`,
+          };
+          mainTitle.textContent = titles[state.viewMode] || titles.combined;
+          mainSub.textContent = `${granLabel} · ${data.length.toLocaleString('es-ES')} puntos`;
+
+          const optMain = buildChartOption({
+            panelType: state.viewMode,
+            data,
+            isDiurnal,
+            showSlider: !isDiurnal,
+          });
+          state.lastOptionMain = optMain;
+          state.lastOptionSecond = null;
+
+          state.chartMain.clear();
+          state.chartMain.setOption(optMain, true);
+          if (!isDiurnal) attachZoomListener(state.chartMain);
+          state.chartMain.resize();
+        }
+      }
+
+      // ===================================================================
+      // 8. TABLA DE ESTADÍSTICAS DINÁMICAS
+      // ===================================================================
+      function renderStatsTable() {
+        const sStart = state.viewMode === 'diurnal' ? state.startTs : (state.zoomStartTs || state.startTs);
+        const sEnd = state.viewMode === 'diurnal' ? state.endTs : (state.zoomEndTs || state.endTs);
+        const subset = getFilteredRecords(sStart, sEnd);
+        const total = subset.length || 1;
+
+        document.getElementById('statsSubtitle').textContent =
+          `Ventana activa: ${formatUtcDateTime(sStart)} – ${formatUtcDateTime(sEnd)} (${subset.length.toLocaleString('es-ES')} registros). Confort T: ${state.tempMin}–${state.tempMax} °C.`;
+
+        const tbody = document.getElementById('statsTableBody');
+        const activeList = state.sensors.filter(s => state.activeSensors.has(s.id));
+        const rowsData = [];
+
+        if (activeList.length === 0 || subset.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-slate-400">Selecciona al menos un sensor con registros en este periodo.</td></tr>`;
+          state.lastStatsRows = [];
+          return;
+        }
+
+        tbody.innerHTML = activeList.map(s => {
+          const idx = s.id - 1;
+          const tVals = [];
+          const hVals = [];
+          let tMin = Infinity, tMinTs = null;
+          let tMax = -Infinity, tMaxTs = null;
+          let hMin = Infinity, hMax = -Infinity;
+          let comfortIn = 0;
+          const dailyMinMax = new Map();
+
+          for (let i = 0; i < subset.length; i++) {
+            const r = subset[i];
+            const tv = r.t[idx];
+            const hv = r.h[idx];
+            if (tv !== null) {
+              tVals.push(tv);
+              if (tv < tMin) { tMin = tv; tMinTs = r.ts; }
+              if (tv > tMax) { tMax = tv; tMaxTs = r.ts; }
+              if (tv >= state.tempMin && tv <= state.tempMax) comfortIn++;
+
+              const dayKey = Math.floor(r.ts / 86400000);
+              let dm = dailyMinMax.get(dayKey);
+              if (!dm) { dm = [tv, tv]; dailyMinMax.set(dayKey, dm); }
+              else {
+                if (tv < dm[0]) dm[0] = tv;
+                if (tv > dm[1]) dm[1] = tv;
+              }
+            }
+            if (hv !== null) {
+              hVals.push(hv);
+              if (hv < hMin) hMin = hv;
+              if (hv > hMax) hMax = hv;
+            }
+          }
+
+          const cov = (tVals.length / total) * 100;
+          if (tVals.length === 0) {
+            rowsData.push({ sensor: s.name, zone: s.zone, cov: '0.00', tMin: '', tMax: '', tMean: '', tMed: '', tStd: '', dAmp: '', confPct: '', hMean: '', hRange: '' });
+            return `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-2.5 px-3 font-semibold text-slate-800">${s.name}</td>
+                <td class="py-2.5 px-3 text-slate-500">${s.zone}</td>
+                <td class="py-2.5 px-3 text-right text-slate-400">0.0%</td>
+                <td colspan="9" class="py-2.5 px-3 text-center text-slate-400">Sin datos en esta ventana</td>
+              </tr>`;
+          }
+
+          const tMean = tVals.reduce((a, b) => a + b, 0) / tVals.length;
+          const sortedT = [...tVals].sort((a, b) => a - b);
+          const mid = Math.floor(sortedT.length / 2);
+          const tMed = sortedT.length % 2 ? sortedT[mid] : (sortedT[mid - 1] + sortedT[mid]) / 2;
+          const variance = tVals.reduce((acc, v) => acc + (v - tMean) ** 2, 0) / tVals.length;
+          const tStd = Math.sqrt(variance);
+
+          let ampSum = 0;
+          dailyMinMax.forEach(([lo, hi]) => { ampSum += (hi - lo); });
+          const dAmp = dailyMinMax.size > 0 ? ampSum / dailyMinMax.size : 0;
+
+          const confPct = (comfortIn / tVals.length) * 100;
+          const hMean = hVals.length > 0 ? hVals.reduce((a, b) => a + b, 0) / hVals.length : null;
+
+          rowsData.push({
+            sensor: s.name,
+            zone: s.zone,
+            cov: cov.toFixed(2),
+            tMin: tMin.toFixed(1),
+            tMinDate: formatUtcDateTime(tMinTs),
+            tMax: tMax.toFixed(1),
+            tMaxDate: formatUtcDateTime(tMaxTs),
+            tMean: tMean.toFixed(2),
+            tMed: tMed.toFixed(1),
+            tStd: tStd.toFixed(2),
+            dAmp: dAmp.toFixed(2),
+            confPct: confPct.toFixed(1),
+            hMean: hMean !== null ? hMean.toFixed(1) : '',
+            hMin: hVals.length > 0 ? Math.round(hMin) : '',
+            hMax: hVals.length > 0 ? Math.round(hMax) : '',
+          });
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition-colors">
+              <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                <span class="inline-block w-3 border-t-2 align-middle mr-2" style="border-color:${s.tempColor}"></span>${s.name}
+              </td>
+              <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${s.zone}</td>
+              <td class="py-2.5 px-3 text-right ${cov < 95 ? 'text-amber-700 font-semibold' : 'text-slate-700'}">${cov.toFixed(1)}%</td>
+              <td class="py-2.5 px-3 text-right" title="${formatUtcDateTime(tMinTs)}">
+                <div class="font-medium text-slate-800">${tMin.toFixed(1)}</div>
+                <div class="text-[10px] text-slate-400">${formatUtcDate(tMinTs)}</div>
+              </td>
+              <td class="py-2.5 px-3 text-right" title="${formatUtcDateTime(tMaxTs)}">
+                <div class="font-medium text-slate-800">${tMax.toFixed(1)}</div>
+                <div class="text-[10px] text-slate-400">${formatUtcDate(tMaxTs)}</div>
+              </td>
+              <td class="py-2.5 px-3 text-right font-semibold text-slate-900">${tMean.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-700">${tMed.toFixed(1)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">${tStd.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-700">${dAmp.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right">
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${confPct >= 70 ? 'bg-emerald-50 text-emerald-700' : confPct >= 40 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}">
+                  ${confPct.toFixed(1)}%
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-right font-medium text-slate-800">${hMean !== null ? hMean.toFixed(1) + '%' : '—'}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">${hVals.length > 0 ? `${Math.round(hMin)}–${Math.round(hMax)}%` : '—'}</td>
+            </tr>
+          `;
+        }).join('');
+
+        state.lastStatsRows = rowsData;
+      }
+
+      function updateAllVisuals() {
+        renderCharts();
+        renderStatsTable();
+      }
+
+      // ===================================================================
+      // 9. EXPORTACIÓN CIENTÍFICA (PNG 300 DPI, SVG VECTORIAL Y CSV)
+      // ===================================================================
+      function triggerDownload(urlOrBlob, filename) {
+        const a = document.createElement('a');
+        if (typeof urlOrBlob === 'string') {
+          a.href = urlOrBlob;
+        } else {
+          a.href = URL.createObjectURL(urlOrBlob);
+        }
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (typeof urlOrBlob !== 'string') {
+          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        }
+      }
+
+      function exportPng() {
+        if (!state.chartMain) return;
+        const stamp = `${formatInputDate(state.zoomStartTs || state.startTs)}_${formatInputDate(state.zoomEndTs || state.endTs)}`;
+        if (state.viewMode === 'sync' && state.chartSecond) {
+          // Combinar ambos paneles verticalmente en un solo PNG blanco
+          const url1 = state.chartMain.getDataURL({ type: 'png', pixelRatio: 3, backgroundColor: '#FFFFFF' });
+          const url2 = state.chartSecond.getDataURL({ type: 'png', pixelRatio: 3, backgroundColor: '#FFFFFF' });
+          const img1 = new Image();
+          const img2 = new Image();
+          let loaded = 0;
+          const onBoth = () => {
+            loaded++;
+            if (loaded < 2) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(img1.width, img2.width);
+            canvas.height = img1.height + img2.height + 24;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img1, 0, 0);
+            ctx.drawImage(img2, 0, img1.height + 24);
+            triggerDownload(canvas.toDataURL('image/png'), `ludoteca_sync_${stamp}.png`);
+          };
+          img1.onload = onBoth;
+          img2.onload = onBoth;
+          img1.src = url1;
+          img2.src = url2;
+        } else {
+          const url = state.chartMain.getDataURL({ type: 'png', pixelRatio: 3, backgroundColor: '#FFFFFF' });
+          triggerDownload(url, `ludoteca_${state.viewMode}_${stamp}.png`);
+        }
+        showToast('Imagen PNG (3x alta resolución) exportada.', 'success');
+      }
+
+      function exportSvg() {
+        if (!state.lastOptionMain) return;
+        const mainDiv = document.getElementById('chartMain');
+        const tempDiv = document.createElement('div');
+        tempDiv.style.position = 'fixed';
+        tempDiv.style.left = '-99999px';
+        tempDiv.style.width = `${Math.max(1000, mainDiv.clientWidth)}px`;
+        tempDiv.style.height = `${Math.max(460, mainDiv.clientHeight)}px`;
+        document.body.appendChild(tempDiv);
+
+        try {
+          const svgChart = echarts.init(tempDiv, null, { renderer: 'svg' });
+          // Clonar opción y aplicar rango de zoom actual sin slider para figura limpia
+          const cleanOpt = JSON.parse(JSON.stringify(state.lastOptionMain));
+          if (state.viewMode !== 'diurnal' && cleanOpt.xAxis && cleanOpt.xAxis[0]) {
+            cleanOpt.xAxis[0].min = state.zoomStartTs || state.startTs;
+            cleanOpt.xAxis[0].max = state.zoomEndTs || state.endTs;
+            cleanOpt.dataZoom = [];
+          }
+          svgChart.setOption(cleanOpt);
+          const svgStr = svgChart.renderToSVGString();
+          svgChart.dispose();
+          const stamp = `${formatInputDate(state.zoomStartTs || state.startTs)}_${formatInputDate(state.zoomEndTs || state.endTs)}`;
+          triggerDownload(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), `ludoteca_${state.viewMode}_${stamp}.svg`);
+          showToast('Gráfico SVG vectorial exportado.', 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Error al exportar SVG.', 'error');
+        } finally {
+          tempDiv.remove();
+        }
+      }
+
+      function exportDataCsv() {
+        if (!state.lastAggregated || state.lastAggregated.length === 0) return;
+        const isDiurnal = state.viewMode === 'diurnal';
+        const activeList = state.sensors.filter(s => state.activeSensors.has(s.id));
+        const headers = [isDiurnal ? 'Hora' : 'Date'];
+        activeList.forEach(s => {
+          headers.push(`Temp ${s.key} (°C)`, `HR ${s.key} (%)`);
+        });
+
+        const lines = [headers.join(';')];
+        const zStart = state.zoomStartTs || state.startTs;
+        const zEnd = state.zoomEndTs || state.endTs;
+
+        state.lastAggregated.forEach(r => {
+          if (!isDiurnal && (r.ts < zStart || r.ts > zEnd)) return;
+          const row = [isDiurnal ? r.label : formatUtcDateTime(r.ts)];
+          activeList.forEach(s => {
+            const idx = s.id - 1;
+            row.push(r.t[idx] !== null ? String(r.t[idx]).replace('.', ',') : '');
+            row.push(r.h[idx] !== null ? String(r.h[idx]).replace('.', ',') : '');
+          });
+          lines.push(row.join(';'));
+        });
+
+        const stamp = `${formatInputDate(zStart)}_${formatInputDate(zEnd)}`;
+        triggerDownload(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }), `ludoteca_datos_${stamp}.csv`);
+        showToast('Datos filtrados exportados a CSV.', 'success');
+      }
+
+      function exportStatsCsv() {
+        if (!state.lastStatsRows || state.lastStatsRows.length === 0) return;
+        const headers = ['Sensor', 'Zona', 'Cobertura (%)', 'T Min (°C)', 'Fecha T Min', 'T Max (°C)', 'Fecha T Max', 'T Media (°C)', 'T Mediana (°C)', 'Desv Est (°C)', 'Amplitud Diaria Media (°C)', 'Confort T (%)', 'HR Media (%)', 'HR Min (%)', 'HR Max (%)'];
+        const lines = [headers.join(';')];
+        state.lastStatsRows.forEach(r => {
+          lines.push([
+            r.sensor, r.zone, r.cov, r.tMin, r.tMinDate || '', r.tMax, r.tMaxDate || '',
+            r.tMean, r.tMed, r.tStd, r.dAmp, r.confPct, r.hMean, r.hMin ?? '', r.hMax ?? ''
+          ].map(v => String(v).replace('.', ',')).join(';'));
+        });
+        const stamp = `${formatInputDate(state.zoomStartTs || state.startTs)}_${formatInputDate(state.zoomEndTs || state.endTs)}`;
+        triggerDownload(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }), `ludoteca_estadisticas_${stamp}.csv`);
+        showToast('Tabla de estadísticas exportada a CSV.', 'success');
+      }
+
+      // ===================================================================
+      // 10. MODAL DE CONFIGURACIÓN DE SENSORES Y COLORES
+      // ===================================================================
+      function openSensorModal() {
+        const body = document.getElementById('sensorModalBody');
+        body.innerHTML = state.sensors.map(s => `
+          <div class="grid grid-cols-12 items-center gap-2">
+            <div class="col-span-1 text-xs font-bold text-slate-600">${s.key}</div>
+            <div class="col-span-2 flex justify-center">
+              <input type="color" data-field="tempColor" data-id="${s.id}" value="${s.tempColor}" title="Color Temperatura (línea sólida)"
+                class="w-8 h-8 rounded-md border border-slate-300 cursor-pointer p-0.5 bg-white" />
+            </div>
+            <div class="col-span-2 flex justify-center">
+              <input type="color" data-field="hrColor" data-id="${s.id}" value="${s.hrColor}" title="Color Humedad Relativa (línea punteada)"
+                class="w-8 h-8 rounded-md border border-slate-300 cursor-pointer p-0.5 bg-white" />
+            </div>
+            <div class="col-span-4">
+              <input type="text" data-field="name" data-id="${s.id}" value="${s.name}"
+                class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="col-span-3">
+              <input type="text" data-field="zone" data-id="${s.id}" value="${s.zone}"
+                class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-600 focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+        `).join('');
+        document.getElementById('sensorModal').classList.remove('hidden');
+      }
+
+      function closeSensorModal() {
+        document.getElementById('sensorModal').classList.add('hidden');
+      }
+
+      function saveSensorModal() {
+        const body = document.getElementById('sensorModalBody');
+        state.sensors.forEach(s => {
+          const tc = body.querySelector(`input[data-field="tempColor"][data-id="${s.id}"]`);
+          const hc = body.querySelector(`input[data-field="hrColor"][data-id="${s.id}"]`);
+          const nm = body.querySelector(`input[data-field="name"][data-id="${s.id}"]`);
+          const zn = body.querySelector(`input[data-field="zone"][data-id="${s.id}"]`);
+          if (tc) s.tempColor = tc.value;
+          if (hc) s.hrColor = hc.value;
+          if (nm && nm.value.trim()) s.name = nm.value.trim();
+          if (zn && zn.value.trim()) s.zone = zn.value.trim();
+        });
+        closeSensorModal();
+        renderSensorChips();
+        renderDiagnostics();
+        populateDeltaRefSelect();
+        updateAllVisuals();
+        showToast('Configuración de sensores y colores actualizada.', 'success');
+      }
+
+      function resetSensorsToDefault() {
+        state.sensors = DEFAULT_SENSORS.map(s => ({ ...s }));
+        openSensorModal();
+        renderSensorChips();
+        renderDiagnostics();
+        populateDeltaRefSelect();
+        updateAllVisuals();
+        showToast('Colores de tesis restaurados.', 'info');
+      }
+
+      // ===================================================================
+      // 11. SINCRONIZACIÓN DE INTERFAZ Y EVENTOS
+      // ===================================================================
+      function syncControlsUI() {
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const active = btn.dataset.mode === state.viewMode;
+          btn.className = `mode-btn px-2.5 py-1 rounded-md text-xs transition ${
+            active
+              ? 'bg-white text-slate-900 shadow-xs font-semibold'
+              : 'text-slate-600 hover:text-slate-900 font-medium'
+          }`;
+        });
+
+        document.querySelectorAll('.gran-btn').forEach(btn => {
+          const active = btn.dataset.gran === state.granularity;
+          btn.className = `gran-btn px-2.5 py-1 rounded-md text-xs transition ${
+            active
+              ? 'bg-white text-slate-900 shadow-xs font-semibold'
+              : 'text-slate-600 hover:text-slate-900 font-medium'
+          }`;
+        });
+      }
+
+      function syncCampaignToggleUI() {
+        const btn = document.getElementById('btnToggleCampaignLines');
+        const track = document.getElementById('campaignToggleTrack');
+        const knob = document.getElementById('campaignToggleKnob');
+        const badge = document.getElementById('campaignToggleState');
+        if (!btn || !track || !knob || !badge) return;
+
+        const on = state.showCampaignLines;
+        btn.setAttribute('aria-checked', String(on));
+        btn.className = `inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg border font-medium transition ${
+          on
+            ? 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800'
+            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+        }`;
+        track.className = `relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+          on ? 'bg-emerald-500' : 'bg-slate-300'
+        }`;
+        knob.className = `inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+          on ? 'translate-x-3.5' : 'translate-x-0.5'
+        }`;
+        badge.textContent = on ? 'Encendido' : 'Apagado';
+        badge.className = `text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+          on ? 'bg-emerald-500/20 text-emerald-200' : 'bg-slate-200/80 text-slate-600'
+        }`;
+      }
+
+      function setupEvents() {
+        // Carga de archivos (Drag & Drop + inputs)
+        const dropZone = document.getElementById('dropZone');
+        const mainInput = document.getElementById('mainFileInput');
+        const topInput = document.getElementById('topFileInput');
+
+        if (dropZone && mainInput) {
+          dropZone.addEventListener('click', () => mainInput.click());
+          ['dragenter', 'dragover'].forEach(ev => {
+            dropZone.addEventListener(ev, e => {
+              e.preventDefault();
+              e.stopPropagation();
+              dropZone.classList.add('drop-active');
+            });
+          });
+          ['dragleave', 'drop'].forEach(ev => {
+            dropZone.addEventListener(ev, e => {
+              e.preventDefault();
+              e.stopPropagation();
+              dropZone.classList.remove('drop-active');
+            });
+          });
+          dropZone.addEventListener('drop', e => {
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) handleFileUpload(file);
+          });
+          mainInput.addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            if (file) handleFileUpload(file);
+            e.target.value = '';
+          });
+        }
+
+        if (topInput) {
+          topInput.addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            if (file) handleFileUpload(file);
+            e.target.value = '';
+          });
+        }
+
+        document.getElementById('btnLoadDemo')?.addEventListener('click', loadDemoData);
+
+        // Panel de diagnóstico y selector de hoja
+        document.getElementById('btnToggleDiag')?.addEventListener('click', () => {
+          const det = document.getElementById('diagDetails');
+          const chev = document.getElementById('diagChevron');
+          det.classList.toggle('hidden');
+          chev.classList.toggle('rotate-180');
+        });
+
+        document.getElementById('sheetSelector')?.addEventListener('change', e => {
+          const idx = parseInt(e.target.value, 10);
+          if (state.compatibleSheets[idx]) {
+            loadWorkbookSheet(state.compatibleSheets[idx], false);
+          }
+        });
+
+        // Atajos de grupos espaciales de sensores
+        const groupMap = {
+          all: [1, 2, 3, 4, 5, 6],
+          none: [],
+          indoor: [1, 2, 3, 4, 5],
+          pb: [2, 3],
+          p1: [4, 5],
+          stairs: [1],
+          outdoor: [6],
+        };
+        document.querySelectorAll('.group-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ids = groupMap[btn.dataset.group] || [];
+            state.activeSensors = new Set(ids);
+            renderSensorChips();
+            updateAllVisuals();
+          });
+        });
+
+        // Fechas personalizadas
+        document.getElementById('inputDateStart')?.addEventListener('change', e => {
+          if (!e.target.value) return;
+          setDateWindow(parseInputDateStart(e.target.value), state.endTs);
+        });
+        document.getElementById('inputDateEnd')?.addEventListener('change', e => {
+          if (!e.target.value) return;
+          setDateWindow(state.startTs, parseInputDateEnd(e.target.value));
+        });
+
+        // Presets de periodo y estaciones
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!state.records.length) return;
+            const p = btn.dataset.preset;
+            const y = new Date(state.minTs).getUTCFullYear();
+            let s = state.minTs;
+            let e = state.maxTs;
+
+            if (p === '7d') {
+              s = state.maxTs - 7 * 86400000;
+            } else if (p === '30d') {
+              s = state.maxTs - 30 * 86400000;
+            } else if (p === 'winter') {
+              s = Date.UTC(y, 0, 1, 0, 0);
+              e = Date.UTC(y, 2, 20, 23, 59, 59);
+            } else if (p === 'spring') {
+              s = Date.UTC(y, 2, 21, 0, 0);
+              e = Date.UTC(y, 5, 20, 23, 59, 59);
+            } else if (p === 'summer') {
+              s = Date.UTC(y, 5, 21, 0, 0);
+              e = Date.UTC(y, 8, 22, 23, 59, 59);
+            } else if (p === 'autumn') {
+              s = Date.UTC(y, 8, 23, 0, 0);
+              e = Date.UTC(y, 11, 20, 23, 59, 59);
+            }
+
+            if (e < state.minTs || s > state.maxTs) {
+              showToast('No hay registros dentro de esa estación en el archivo actual.', 'warning');
+              return;
+            }
+            setDateWindow(s, e);
+          });
+        });
+
+        // Modos de visualización y referencia ΔT
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.viewMode = btn.dataset.mode;
+            syncControlsUI();
+            updateAllVisuals();
+          });
+        });
+
+        document.getElementById('selectDeltaRef')?.addEventListener('change', e => {
+          state.deltaRefId = parseInt(e.target.value, 10);
+          updateAllVisuals();
+        });
+
+        // Granularidad, banda diaria y paso del eje X
+        document.querySelectorAll('.gran-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.granularity = btn.dataset.gran;
+            syncControlsUI();
+            updateAllVisuals();
+          });
+        });
+
+        document.getElementById('chkDailyBand')?.addEventListener('change', e => {
+          state.showDailyBand = e.target.checked;
+          renderCharts();
+        });
+
+        document.getElementById('selectXAxisStep')?.addEventListener('change', e => {
+          state.xAxisStep = e.target.value;
+          renderCharts();
+        });
+
+        // Opciones editoriales y bandas de confort
+        document.getElementById('chkRotateX')?.addEventListener('change', e => {
+          state.rotateX = e.target.checked;
+          renderCharts();
+        });
+
+        document.getElementById('chkWeekends')?.addEventListener('change', e => {
+          state.shadeWeekends = e.target.checked;
+          renderCharts();
+        });
+
+        document.getElementById('chkShortGaps')?.addEventListener('change', e => {
+          state.interpolateShortGaps = e.target.checked;
+          renderCharts();
+        });
+
+        document.getElementById('chkComfortBands')?.addEventListener('change', e => {
+          state.showComfort = e.target.checked;
+          renderCharts();
+        });
+
+        const bindComfortInput = (id, prop) => {
+          document.getElementById(id)?.addEventListener('change', e => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val)) {
+              state[prop] = val;
+              updateAllVisuals();
+            }
+          });
+        };
+        bindComfortInput('inputTempMin', 'tempMin');
+        bindComfortInput('inputTempMax', 'tempMax');
+        bindComfortInput('inputHrMin', 'hrMin');
+        bindComfortInput('inputHrMax', 'hrMax');
+
+        // Botón único para líneas verticales de campaña (TG)
+        document.getElementById('btnToggleCampaignLines')?.addEventListener('click', () => {
+          state.showCampaignLines = !state.showCampaignLines;
+          syncCampaignToggleUI();
+          renderCharts();
+        });
+
+        // Exportaciones
+        document.getElementById('btnExportPng')?.addEventListener('click', exportPng);
+        document.getElementById('btnExportSvg')?.addEventListener('click', exportSvg);
+        document.getElementById('btnExportDataCsv')?.addEventListener('click', exportDataCsv);
+        document.getElementById('btnExportStatsCsv')?.addEventListener('click', exportStatsCsv);
+
+        // Modal de sensores y colores
+        document.getElementById('btnOpenSensorModal')?.addEventListener('click', openSensorModal);
+        document.getElementById('btnCloseSensorModal')?.addEventListener('click', closeSensorModal);
+        document.getElementById('btnSaveSensors')?.addEventListener('click', saveSensorModal);
+        document.getElementById('btnResetSensors')?.addEventListener('click', resetSensorsToDefault);
+        document.getElementById('sensorModal')?.addEventListener('click', e => {
+          if (e.target.id === 'sensorModal') closeSensorModal();
+        });
+
+        // Redimensionado responsivo de gráficas
+        window.addEventListener('resize', () => {
+          if (state.chartMain) state.chartMain.resize();
+          if (state.chartSecond) state.chartSecond.resize();
+        });
+      }
+
+      // ===================================================================
+      // 12. MANIFIESTO WEB DINÁMICO E INSTALACIÓN COMO APP (PC Y MÓVIL)
+      // ===================================================================
+      let deferredInstallPrompt = null;
+
+      function initPwaInstall() {
+        const btnInstall = document.getElementById('btnInstallApp');
+        const installModal = document.getElementById('installModal');
+        const nativeBox = document.getElementById('nativeInstallBox');
+        const btnNative = document.getElementById('btnTriggerNativeInstall');
+
+        // Inyectar manifiesto Web App dinámicamente para habilitar modo standalone en HTTPS / GitHub Pages
+        try {
+          const iconHref = document.getElementById('appFavicon')?.getAttribute('href') || '';
+          const manifest = {
+            name: 'Observatorio Higrotérmico · Ludoteca María Gracia Pont',
+            short_name: 'Ludoteca IEQ',
+            description: 'Visualizador higrotérmico científico para 6 sensores SwitchBot IP65.',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#F8FAFC',
+            theme_color: '#0F172A',
+            lang: 'es',
+            icons: iconHref ? [{ src: iconHref, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] : [],
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(manifestBlob);
+          document.head.appendChild(link);
+        } catch (err) {
+          console.warn('No se pudo inicializar el manifiesto web:', err);
+        }
+
+        // Ocultar botón si ya se está ejecutando instalada en ventana independiente
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone && btnInstall) {
+          btnInstall.classList.add('hidden');
+        }
+
+        window.addEventListener('beforeinstallprompt', e => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (nativeBox) nativeBox.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          if (btnInstall) btnInstall.classList.add('hidden');
+          if (installModal) installModal.classList.add('hidden');
+          showToast('Aplicación instalada correctamente.', 'success');
+        });
+
+        if (btnInstall) {
+          btnInstall.addEventListener('click', () => {
+            if (deferredInstallPrompt) {
+              deferredInstallPrompt.prompt();
+              deferredInstallPrompt.userChoice.finally(() => {
+                deferredInstallPrompt = null;
+                if (nativeBox) nativeBox.classList.add('hidden');
+              });
+            } else {
+              installModal.classList.remove('hidden');
+            }
+          });
+        }
+
+        if (btnNative) {
+          btnNative.addEventListener('click', () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.finally(() => {
+              deferredInstallPrompt = null;
+              nativeBox.classList.add('hidden');
+              installModal.classList.add('hidden');
+            });
+          });
+        }
+
+        const closeModal = () => installModal.classList.add('hidden');
+        document.getElementById('btnCloseInstallModal')?.addEventListener('click', closeModal);
+        document.getElementById('btnDismissInstallModal')?.addEventListener('click', closeModal);
+        installModal?.addEventListener('click', e => {
+          if (e.target.id === 'installModal') closeModal();
+        });
+      }
+
+      setupEvents();
+      syncCampaignToggleUI();
+      initPwaInstall();
+    })();
+  </script>
+</body>
+</html>
